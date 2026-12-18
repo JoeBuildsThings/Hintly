@@ -26,7 +26,7 @@ Next.js App Router
   |
   +---- PostgreSQL (RLS enforced)
   |
-  +---- Upstash Redis (rate limits when enabled)
+  +---- (rate limits live in PostgreSQL, ADR-012)
   |
   +---- Vercel deployment and runtime
 ```
@@ -39,7 +39,7 @@ Next.js App Router
 - **Supabase PostgreSQL:** profiles, messages, recipient preferences, and abuse reports.
 - **`@supabase/ssr`:** cookie-based session integration for Next.js. Follow the current Supabase guide, including the `proxy.ts` convention for Next.js 16 and `middleware.ts` for earlier supported versions. Verify the installed framework version before implementing this integration.
 - **Zod:** validation at server boundaries.
-- **Upstash Redis:** shared rate limiting for public message submission and other abuse-sensitive endpoints. Add when implementing the public submission flow, before public launch.
+- **Rate limiting:** implemented in PostgreSQL for the MVP (ADR-012). Upstash Redis remains an option if counter writes become a measurable load.
 - **Vitest:** focused unit and service tests.
 - **Playwright:** end-to-end tests for critical user journeys.
 - **Vercel:** hosting and preview deployments.
@@ -56,7 +56,7 @@ src/
     (marketing)/
     (auth)/
     (dashboard)/
-    j/[handle]/
+    u/[username]/
     api/
   components/
     ui/
@@ -94,7 +94,7 @@ This is a guide, not a requirement to create empty folders. Add files when a rea
 6. The write path stores the message for the intended recipient without exposing sender identity to recipient-facing queries.
 7. The endpoint returns a minimal success or safe error response. It must not disclose whether private account data exists beyond what the public-link design intentionally reveals.
 
-The exact database write mechanism must be selected during schema implementation. Prefer a narrowly scoped database function or a server-only privileged operation with strict validation and no general-purpose privilege exposure. Never ship a service-role key to the browser. Do not grant the anonymous database role broad table access.
+Implemented as `submit_anonymous_message`, a security-definer function executable only by the server's secret key (ADR-013). The original guidance follows. Prefer a narrowly scoped database function or a server-only privileged operation with strict validation and no general-purpose privilege exposure. Never ship a service-role key to the browser. Do not grant the anonymous database role broad table access.
 
 ### Recipient authentication and inbox
 

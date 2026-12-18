@@ -20,16 +20,19 @@ Hintly is not tied to a university, faculty, employer, or other institution.
 - `@supabase/ssr` for cookie-based Next.js sessions
 - Zod for server-side input validation
 - Vercel for hosting
-- Upstash Redis for production rate limiting
+- PostgreSQL-backed rate limiting (ADR-012); Upstash Redis remains an option if load requires it
 - Vitest and Playwright for automated testing
 
 ## Current implementation status
 
-The repository contains the Phase 0 engineering foundation and the first database migration. The dedicated Hintly Supabase project is active, and the initial schema has been applied and verified.
+The MVP core journey is implemented on the review branch and tested end to end against a local Supabase stack:
 
-The database currently contains recipient profiles, private messages, row-level security policies, profile provisioning on auth signup, a public-profile lookup function, and a server-only anonymous-message submission function.
+- Recipients sign up with email and password (with email confirmation), choose a permanent username and get a share link `/u/<username>`.
+- Anyone with the link can send an anonymous message without an account.
+- Recipients read messages in a private inbox, mark them read by opening them, delete them, and pause or resume incoming messages.
+- Access control is enforced by PostgreSQL Row Level Security and least-privilege grants, with database rate limiting on submissions and authentication.
 
-The Next.js application does not yet contain the authentication, public submission, or inbox flows. Those remain the next implementation steps. See `docs/ROADMAP.md` and `docs/DATABASE.md`.
+Not done yet: deployment, abuse reporting, account deletion, Google sign-in. See `docs/ROADMAP.md`, `docs/DATABASE.md` and `docs/DEPLOYMENT.md`.
 
 ## Project documentation
 
@@ -37,6 +40,7 @@ The Next.js application does not yet contain the authentication, public submissi
 - [Development guide](docs/DEVELOPMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database schema and access model](docs/DATABASE.md)
+- [Deployment](docs/DEPLOYMENT.md)
 - [Security requirements](docs/SECURITY.md)
 - [Architecture decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)

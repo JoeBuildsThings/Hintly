@@ -84,3 +84,21 @@ These controls exist in code today. Anything not listed here is not yet implemen
 - The build fails if a `NEXT_PUBLIC_` variable name looks like a secret (`SERVICE_ROLE`, `SECRET`, `PRIVATE`, `PASSWORD`, `TOKEN`). This is a naming guard, not a guarantee: a secret with an innocuous public name would not be caught.
 - Environment validation errors name variables, never values.
 - CI runs with no secrets and read-only repository permissions.
+
+## 9. Implemented MVP controls
+
+What exists in code and is covered by tests (unit `tests/unit`, database `tests/integration/rls.test.ts`, browser `tests/e2e`):
+
+- **Authorisation in the database.** RLS on every table, Supabase default grants revoked, column-level grants. Anonymous users have no table access; recipients reach only their own rows; `service_role` has no table access. Cross-account denial is tested for every table and operation, and through the UI.
+- **Single write path.** Messages are inserted only by `submit_anonymous_message`, executable only by `service_role` (ADR-013). Pause state, length and rate limits are checked inside it at write time.
+- **Server-side identity.** `getClaims()` verifies the JWT on every protected page and Server Action. `proxy.ts` refreshes sessions and redirects, but is not the authorisation boundary.
+- **Input validation.** Zod on every Server Action and the confirm route; the database repeats the critical checks. Message bodies are trimmed, must contain a non-whitespace character and are limited to 2,000 code points. Server Action bodies are capped by Next.js at 1 MB.
+- **Rate limiting.** Submissions, sign-in, sign-up and password reset (ADR-012, limits in `docs/DATABASE.md`). The auth limiter fails closed.
+- **XSS.** Message text is rendered as a React text node with `white-space: pre-line`; it is never parsed as HTML or Markdown. Tested with script and image payloads.
+- **Open redirects.** `safeNextPath` accepts only same-origin paths for post-login redirects and email links.
+- **Enumeration.** Sign-up and password reset give the same response whether or not an account exists. Usernames are public by design.
+- **Logging.** Server logs record only error codes, never message bodies, emails, passwords or tokens. Unit tests check the submission path does not log the body.
+- **Bots.** A hidden honeypot field silently drops naive automated submissions.
+- **Search engines.** Public profile pages and all private pages send `noindex`.
+
+Known gaps are listed in `docs/ROADMAP.md` and the final report: no abuse reporting, no account deletion, no scheduled clean-up of rate-limit counters, CSP still report-only, IP-based limits are imperfect, and the hardening migration is not yet applied to the hosted project.

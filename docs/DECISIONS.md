@@ -89,3 +89,43 @@ This log records material decisions. Add new entries rather than silently changi
 **Decision:** The application was scaffolded with `create-next-app` 16.5.3 (App Router, `src/` directory, TypeScript strict, Tailwind CSS v4 through `@tailwindcss/turbopack`, ESLint, `@/*` alias). Its defaults `cacheComponents: true` and `partialPrefetching: true` are kept. The package uses `"type": "module"`.
 
 **Reason:** These are the framework's current recommended defaults. Cache Components changes how dynamic data, including request-time environment reads and authenticated data, must be marked; Phase 1 must confirm it fits Supabase SSR sessions and private inbox pages (which must never be cached in shared caches) before building on it.
+
+## ADR-012: Shared rate limiting in PostgreSQL instead of Upstash for the MVP
+
+**Status:** Accepted for MVP. Refines ADR-006; supersedes the Upstash variables added in Phase 0.
+
+**Decision:** Rate limits for anonymous submissions and for sign-in, sign-up and password reset are fixed-window counters in `private.rate_limit_counters`, consumed inside security-definer functions callable only by `service_role`. Clients are keyed by an HMAC of their IP address (`HINTLY_RATE_LIMIT_SECRET`), so raw addresses are never stored. The Upstash variables were removed because nothing used them.
+
+**Reason:** ADR-006 requires a limiter shared across serverless instances; the database already is one, and enforcing limits in the same transaction as the write means they cannot be bypassed by calling the database directly. It avoids a new service and dependency for the MVP. Revisit if counter writes become a measurable load on the database.
+
+## ADR-013: Messages are written only through a service-role database function
+
+**Status:** Accepted
+
+**Decision:** `submit_anonymous_message(username, body, client_key)` is the only write path for messages and is executable only by `service_role`. The Next.js server validates input, derives the client key and calls it with the secret key. The database grants `service_role` no table privileges, so the secret key cannot read or write tables directly through the Data API.
+
+**Reason:** If `anon` could execute the function, anyone could call it directly with the public key and skip server-side validation and IP-based limits. Keeping the secret key's power limited to reviewed functions narrows the damage if it leaks.
+
+## ADR-014: Profiles are created at onboarding and usernames are immutable
+
+**Status:** Accepted. Supersedes the `auth.users` trigger and username updates in migration `20261218223934`.
+
+**Decision:** A signed-in user creates their own profile row (enforced by RLS) on `/onboarding`. Usernames cannot be changed afterwards (no column grant). The follow-up migration `20261218233000` drops the signup trigger.
+
+**Reason:** With a trigger, a taken or invalid username fails the whole signup with a generic database error. A changeable username breaks links already shared and lets someone else claim the old name to receive messages meant for the original owner. A rename feature can be designed later with a hold period for released names.
+
+## ADR-015: Cache Components disabled for the MVP
+
+**Status:** Accepted. Supersedes the Cache Components part of ADR-011.
+
+**Decision:** `cacheComponents` and `partialPrefetching` are turned off. Pages that read the session are rendered dynamically per request.
+
+**Reason:** Almost every MVP page depends on the signed-in user, and private inbox pages must never be cached. Cache Components would require a Suspense boundary around every session read for little benefit at this stage. Revisit for the public pages once traffic warrants it.
+
+## ADR-016: Token-hash email links and server-only Supabase access
+
+**Status:** Accepted
+
+**Decision:** Email confirmation and password reset use Supabase's token-hash flow handled by `/auth/confirm` (custom email templates in `supabase/templates/`). All Supabase calls happen on the server (Server Components, Server Actions, the confirm route and `proxy.ts`); there is no browser Supabase client. Identity is verified with `getClaims()`.
+
+**Reason:** Token-hash links work even when the link is opened in a different browser from the one that signed up, unlike the PKCE code flow. Keeping Supabase off the browser removes a class of client-side mistakes and keeps the publishable key's use to server code, with RLS as the backstop.

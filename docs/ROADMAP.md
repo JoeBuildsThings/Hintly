@@ -1,8 +1,8 @@
 # Hintly implementation roadmap
 
-**Current phase:** 1, database and authentication. The dedicated Supabase project and initial database migration are in place. Application integration remains in progress.
+**Current phase:** MVP core journey implemented on the review branch (PR #1). Not yet deployed: the hardening migration must be applied to the hosted project and Vercel configured (`docs/DEPLOYMENT.md`).
 
-**Build gate:** GitHub Actions CI (`.github/workflows/ci.yml`, Ubuntu, Node.js 22) runs lint, typecheck, unit tests, format check and the production build. Local 32-bit ARM Termux environments cannot run `next build` (ADR-008, `docs/DEVELOPMENT.md`), so a green CI run is required before merging.
+**Build gate:** GitHub Actions CI (`.github/workflows/ci.yml`, Ubuntu, Node.js 22) runs lint, typecheck, unit tests, format check and the production build, plus RLS integration and Playwright end-to-end tests against a local Supabase stack. Local 32-bit ARM Termux environments cannot run `next build` (ADR-008, `docs/DEVELOPMENT.md`), so a green CI run is required before merging.
 
 ## Phase 0: Foundation
 
@@ -19,46 +19,49 @@
 ## Phase 1: Database and authentication
 
 - [x] Create the dedicated Hintly Supabase project.
-- [x] Design, review, commit and apply the initial versioned database migration.
-- [x] Create recipient profiles with unique public handles and auth-user provisioning.
+- [x] Design, review, commit and apply the initial versioned database migration (`20261218223934`).
 - [x] Add private messages, ownership policies, and column-scoped recipient updates.
 - [x] Add a public-profile lookup function that exposes only approved public fields.
-- [x] Add a server-only anonymous-message database function; it is not executable by anon or authenticated roles.
-- [ ] Configure local, preview and production environment variables securely.
-- [ ] Rename the public Supabase environment variable to the current publishable-key convention.
-- [ ] Implement Supabase SSR clients and session refresh for Next.js 16 (`proxy.ts`).
-- [ ] Implement email/password signup and sign-in.
-- [ ] Configure Google OAuth and redirect allowlists.
-- [ ] Confirm Cache Components (ADR-011) fits authenticated, uncached inbox pages.
-- [ ] Add automated RLS tests for cross-account denial.
+- [x] Harden grants, move profile creation to onboarding, make usernames immutable, add database rate limiting (`20261218233000`, ADR-012 to ADR-014).
+- [ ] Apply `20261218233000` to the hosted project and re-run the post-application checks.
+- [x] Rename the public Supabase environment variable to the publishable-key convention.
+- [x] Implement Supabase SSR clients and session refresh for Next.js 16 (`proxy.ts`).
+- [x] Implement email/password sign-up with email confirmation, sign-in, sign-out and password reset.
+- [x] Decide on Cache Components: disabled for the MVP (ADR-015).
+- [x] Add automated RLS tests for cross-account denial (26 tests, run in CI).
+- [ ] Configure preview and production environment variables in Vercel.
+- [ ] Configure Google OAuth and redirect allow lists.
 
 ## Phase 2: Public message submission
 
-- [ ] Build the public recipient link and message form.
-- [ ] Implement a server route with Zod validation and bounded request handling.
-- [ ] Call the server-only database submission function from the server route.
-- [ ] Add shared rate limiting and abuse thresholds before public traffic.
-- [ ] Enforce paused-inbox behaviour through the database write path.
-- [ ] Test that anonymous users cannot read messages or private profile data.
+- [x] Build the public recipient link (`/u/[username]`) and message form.
+- [x] Validate with Zod on the server and bound message size (2,000 characters).
+- [x] Call the service-role-only database submission function from a Server Action.
+- [x] Add shared rate limiting per client and per recipient.
+- [x] Enforce paused-inbox behaviour in the database write path.
+- [x] Test that anonymous users cannot read messages or private profile data.
+- [ ] Add a scheduled clean-up of expired rate-limit counters (pg_cron or similar).
+- [ ] Review abuse thresholds against real traffic; consider CAPTCHA only if abuse is observed.
 
 ## Phase 3: Recipient inbox
 
-- [ ] Build the authenticated dashboard and inbox.
-- [ ] Implement message detail, read state, deletion, and pause/resume controls.
-- [ ] Enforce recipient ownership in server logic and RLS.
-- [ ] Add loading, empty, error, and success states.
+- [x] Build the authenticated inbox with share link, unread markers and pagination.
+- [x] Implement message detail, read state, two-step deletion, and pause/resume controls.
+- [x] Enforce recipient ownership in server logic and RLS.
+- [x] Add empty, error, success and paused states.
 - [ ] Implement and verify account deletion.
+- [ ] Add loading states for slow connections.
 
 ## Phase 4: Abuse reporting and privacy
 
 - [ ] Implement report submission and authorised handling.
 - [ ] Define data retention and deletion semantics.
-- [ ] Write accurate privacy and acceptable-use copy.
+- [ ] Write accurate privacy and acceptable-use copy. (A plain-language `/privacy` page exists; it still needs legal review and an acceptable-use policy.)
 - [ ] Review abuse response and escalation procedures.
 
 ## Phase 5: Quality and launch readiness
 
-- [ ] Add unit, integration, and end-to-end tests.
+- [x] Add unit, integration, and end-to-end tests (58 unit, 26 integration, 2 end-to-end).
 - [ ] Test authentication, OAuth redirects, RLS, public submission, and abuse controls.
 - [ ] Review accessibility, keyboard navigation, and reduced motion.
 - [ ] Review performance, cache boundaries, and privacy-conscious logging.

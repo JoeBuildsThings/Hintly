@@ -7,7 +7,8 @@ import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 
 async function loadProfile(raw: string) {
-  const parsed = usernameSchema.safeParse(decodeURIComponent(raw));
+  // Next.js passes route params already decoded; decoding again could throw on "%".
+  const parsed = usernameSchema.safeParse(raw);
   if (!parsed.success) {
     return null;
   }
