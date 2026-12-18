@@ -57,3 +57,35 @@ This log records material decisions. Add new entries rather than silently changi
 **Decision:** Recipient interfaces do not expose sender identity. Product copy must not claim that the service is untraceable or that no technical metadata is processed.
 
 **Reason:** Operational security and abuse prevention may require limited technical metadata. Privacy promises must match actual system behaviour.
+
+## ADR-008: CI is the production build gate
+
+**Status:** Accepted
+
+**Decision:** GitHub Actions on Ubuntu with Node.js 22 runs `npm ci`, lint, typecheck, unit tests, format check and `next build` for every pull request and push to `main`. A branch is not merged unless CI is green. Local development on 32-bit ARM Termux runs every check except the build. Vercel previews provide browser testing once configured.
+
+**Reason:** Lightning CSS, required by Tailwind CSS v4, has no 32-bit Android ARM binary. Shims or substitute native modules would be fragile and would make local builds differ from production builds. See `docs/DEVELOPMENT.md`.
+
+## ADR-009: Lazy, split environment validation
+
+**Status:** Accepted
+
+**Decision:** Environment variables are validated with Zod in `src/lib/env/client.ts` (only `NEXT_PUBLIC_` keys, enforced at compile time) and `src/lib/env/server.ts` (`server-only`, no `NEXT_PUBLIC_` keys, enforced by tests). Validation runs on first use through `getClientEnv()` and `getServerEnv()`, not at build time. Empty values count as unset. There are no default values. Server variables are optional until the feature that needs them lands; that feature must then make them required. The variable is named `NEXT_PUBLIC_SUPABASE_ANON_KEY`; a Supabase publishable key may be stored in it, and Phase 1 may rename it after checking current Supabase guidance.
+
+**Reason:** Builds and CI must work before infrastructure exists, without placeholder credentials that would weaken validation. Code that needs configuration still fails clearly instead of running with missing values.
+
+## ADR-010: Security header baseline with report-only CSP and opt-in HSTS
+
+**Status:** Accepted
+
+**Decision:** Send `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, a restrictive `Permissions-Policy` and a report-only CSP on all routes. HSTS is sent only when `HINTLY_ENABLE_HSTS=true` at build time. An enforced CSP waits for a nonce strategy.
+
+**Reason:** These headers add protection without breaking Next.js. An enforced CSP without nonces would either block Next.js inline scripts or need `'unsafe-inline'`, which removes most of its value. HSTS is hard to undo once browsers cache it, so it must be enabled deliberately per deployment. See `docs/SECURITY.md` section 8.
+
+## ADR-011: Next.js 16 scaffold defaults
+
+**Status:** Accepted for Phase 0, review in Phase 1
+
+**Decision:** The application was scaffolded with `create-next-app` 16.5.3 (App Router, `src/` directory, TypeScript strict, Tailwind CSS v4 through `@tailwindcss/turbopack`, ESLint, `@/*` alias). Its defaults `cacheComponents: true` and `partialPrefetching: true` are kept. The package uses `"type": "module"`.
+
+**Reason:** These are the framework's current recommended defaults. Cache Components changes how dynamic data, including request-time environment reads and authenticated data, must be marked; Phase 1 must confirm it fits Supabase SSR sessions and private inbox pages (which must never be cached in shared caches) before building on it.

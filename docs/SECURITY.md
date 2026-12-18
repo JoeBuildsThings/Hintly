@@ -63,3 +63,24 @@ CAPTCHA or other friction should be introduced based on observed abuse, accessib
 ## 7. Release gate
 
 Do not launch publicly until the team has reviewed RLS policies, tested cross-account access denial, tested public submission abuse controls, checked secret exposure, reviewed privacy copy, and exercised the critical flows with automated tests.
+
+## 8. Implemented baseline (Phase 0)
+
+These controls exist in code today. Anything not listed here is not yet implemented.
+
+**HTTP response headers** (`src/lib/security/headers.ts`, applied to all routes by `next.config.ts`, covered by `tests/unit/security-headers.test.ts`):
+
+- `X-Content-Type-Options: nosniff`.
+- `Referrer-Policy: strict-origin-when-cross-origin`. `no-referrer` was rejected because it makes browsers send `Origin: null` on POST requests, which breaks the Origin check Next.js Server Actions rely on for CSRF protection.
+- `X-Frame-Options: DENY` (clickjacking protection, enforced).
+- `Permissions-Policy` disabling camera, microphone, geolocation, payment, USB and Topics.
+- `Content-Security-Policy-Report-Only`. **This does not block anything.** Browsers only log violations to the developer console; no reporting endpoint exists. In a production build the policy reports the inline scripts Next.js uses to bootstrap pages (8 reports on the Phase 0 home page in Chromium). Enforcing a CSP requires a nonce strategy (nonces generated in `proxy.ts`, which forces dynamic rendering) and must be a separate, reviewed decision.
+- `Strict-Transport-Security: max-age=31536000` only when `HINTLY_ENABLE_HSTS=true` at build time. No `includeSubDomains` or `preload`. Vercel also adds its own HSTS header on its domains; check deployed responses rather than assuming.
+- The `X-Powered-By` header is disabled.
+
+**Secret handling:**
+
+- `src/lib/env/server.ts` imports `server-only`; importing it into a Client Component fails the build (verified).
+- The build fails if a `NEXT_PUBLIC_` variable name looks like a secret (`SERVICE_ROLE`, `SECRET`, `PRIVATE`, `PASSWORD`, `TOKEN`). This is a naming guard, not a guarantee: a secret with an innocuous public name would not be caught.
+- Environment validation errors name variables, never values.
+- CI runs with no secrets and read-only repository permissions.

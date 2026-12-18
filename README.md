@@ -23,11 +23,12 @@ Hintly is not tied to a university, faculty, employer, or other institution.
 - Upstash Redis for production rate limiting, subject to implementation review
 - Vitest and Playwright for automated testing
 
-The repository is currently in the documentation and foundation stage. No production application code or database schema is implied by this document.
+The repository contains the Phase 0 foundation: a Next.js scaffold, environment validation, security headers and CI. No product features, authentication or database schema exist yet.
 
 ## Project documentation
 
 - [Engineering instructions](AGENTS.md)
+- [Development guide](docs/DEVELOPMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security requirements](docs/SECURITY.md)
 - [Architecture decisions](docs/DECISIONS.md)
@@ -35,4 +36,4 @@ The repository is currently in the documentation and foundation stage. No produc
 
 ## Development status
 
-See `docs/ROADMAP.md` for the current implementation sequence. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
+See `docs/ROADMAP.md` for the current implementation sequence and `docs/DEVELOPMENT.md` for setup, scripts and the CI build gate. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
