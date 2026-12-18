@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #f6f7fb;
+  --color-raised: #ffffff;
+  --color-ink: #1b1f3b;
+  --color-muted: #555c7a;
+  --color-line: #d9dcea;
+  --color-mark: #ffe14d;
+  --color-on-mark: #1b1f3b;
+  --color-danger: #b42318;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #11132a;
+    --color-raised: #181b36;
+    --color-ink: #eceefa;
+    --color-muted: #a7adc9;
+    --color-line: #2c3052;
+    --color-danger: #ff8f80;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-mark);
+    color: var(--color-on-mark);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

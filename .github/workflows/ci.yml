@@ -54,3 +54,67 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  database-and-e2e:
+    name: RLS integration and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Local, throwaway Supabase stack (Postgres, Auth, Data API, Mailpit).
+      # Its keys are the CLI's fixed development keys, not secrets.
+      - name: Start local Supabase and apply migrations
+        run: npx --yes supabase@3.7.0 start
+
+      - name: Export local stack settings
+        run: |
+          npx --yes supabase@3.7.0 status -o env > /tmp/supabase.env
+          set -a; . /tmp/supabase.env; set +a
+          {
+            echo "SUPABASE_TEST_URL=$API_URL"
+            echo "SUPABASE_TEST_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_TEST_SECRET_KEY=$SECRET_KEY"
+            echo "MAILPIT_URL=$MAILPIT_URL"
+            echo "NEXT_PUBLIC_APP_URL=http://localhost:3000"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SECRET_KEY"
+            echo "HINTLY_RATE_LIMIT_SECRET=$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+
+      - name: Check generated database types are current
+        run: |
+          npx --yes supabase@3.7.0 gen types typescript > /tmp/database.types.ts
+          npx prettier --stdin-filepath src/lib/supabase/database.types.ts < /tmp/database.types.ts \
+            | diff -u src/lib/supabase/database.types.ts -
+
+      - name: RLS and database integration tests
+        run: npm run test:integration
+
+      - name: Build with local stack configuration
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx --yes supabase@3.7.0 stop --no-backup
