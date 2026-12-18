@@ -119,7 +119,7 @@ DECLARE
   resolved_username text;
   resolved_display_name text;
 BEGIN
-  requested_username := pg_catalog.nullif(
+  requested_username := NULLIF(
     pg_catalog.lower(pg_catalog.btrim(NEW.raw_user_meta_data ->> 'username')),
     ''
   );
@@ -145,7 +145,7 @@ BEGIN
     resolved_username := requested_username;
   END IF;
 
-  resolved_display_name := pg_catalog.nullif(
+  resolved_display_name := NULLIF(
     pg_catalog.left(
       pg_catalog.btrim(NEW.raw_user_meta_data ->> 'display_name'),
       80
