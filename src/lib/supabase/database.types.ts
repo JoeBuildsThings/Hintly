@@ -98,7 +98,7 @@ export type Database = {
           username: string;
         }[];
       };
-      submit_message: {
+      submit_anonymous_message: {
         Args: { p_body: string; p_client_key: string; p_username: string };
         Returns: string;
       };

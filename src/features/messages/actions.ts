@@ -30,7 +30,7 @@ export async function sendAnonymousMessage(
     { username: readText(formData, "username"), body },
     {
       clientKey: await currentClientKey(),
-      rpc: async (args) => admin.rpc("submit_message", args),
+      rpc: async (args) => admin.rpc("submit_anonymous_message", args),
     },
   );
 

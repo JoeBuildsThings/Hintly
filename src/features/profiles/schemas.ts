@@ -1,21 +1,31 @@
 import { z } from "zod";
 
 export const USERNAME_MIN_LENGTH = 3;
-export const USERNAME_MAX_LENGTH = 30;
-export const DISPLAY_NAME_MAX_LENGTH = 50;
+export const USERNAME_MAX_LENGTH = 24;
+export const DISPLAY_NAME_MAX_LENGTH = 80;
 
 /** Mirrors the `profiles_username_not_reserved` database constraint. */
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
+  "about",
   "admin",
   "administrator",
   "api",
   "auth",
+  "callback",
+  "dashboard",
   "help",
   "hintly",
   "inbox",
+  "j",
   "login",
+  "logout",
+  "messages",
   "moderator",
+  "new",
+  "null",
   "official",
+  "onboarding",
+  "privacy",
   "root",
   "security",
   "settings",
@@ -23,6 +33,9 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "staff",
   "support",
   "system",
+  "terms",
+  "u",
+  "undefined",
 ]);
 
 export const usernameSchema = z

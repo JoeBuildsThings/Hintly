@@ -11,7 +11,7 @@ import type { Database } from "./database.types";
  * Privileged Supabase client using the secret (service-role) key.
  *
  * The database grants this role no table privileges. It may only execute
- * `submit_message` and `check_auth_rate_limit`, which validate their own
+ * `submit_anonymous_message` and `check_auth_rate_limit`, which validate their own
  * input. Do not widen those grants to make another feature work: add a new,
  * narrowly scoped database function and review it instead.
  */

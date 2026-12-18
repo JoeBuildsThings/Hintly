@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const MESSAGE_MAX_LENGTH = 1000;
+export const MESSAGE_MAX_LENGTH = 2000;
 
 /**
  * Counts Unicode code points, matching PostgreSQL's char_length(), so the

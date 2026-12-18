@@ -19,7 +19,7 @@ let aliceUsername: string;
 let bobUsername: string;
 
 async function sendTo(username: string, body: string, key = clientKey()) {
-  return serviceClient().rpc("submit_message", {
+  return serviceClient().rpc("submit_anonymous_message", {
     p_username: username,
     p_body: body,
     p_client_key: key,
@@ -63,7 +63,7 @@ describe("anonymous visitors", () => {
 
   it("cannot call the submission or auth rate-limit functions", async () => {
     const anon = anonClient();
-    const submit = await anon.rpc("submit_message", {
+    const submit = await anon.rpc("submit_anonymous_message", {
       p_username: aliceUsername,
       p_body: "bypass the server",
       p_client_key: clientKey(),
@@ -103,6 +103,16 @@ describe("authenticated recipients and profiles", () => {
     expect(other.data).toEqual([]);
   });
 
+  it("gets no profile automatically at signup (created during onboarding)", async () => {
+    const fresh = await createSignedInUser();
+    try {
+      const { data } = await fresh.client.from("profiles").select("id");
+      expect(data).toEqual([]);
+    } finally {
+      await deleteUser(fresh.id);
+    }
+  });
+
   it("cannot create a profile for another user", async () => {
     const intruder = await createSignedInUser();
     try {
@@ -135,8 +145,8 @@ describe("authenticated recipients and profiles", () => {
     expect(error?.code).toBe(PERMISSION_DENIED);
   });
 
-  it("cannot call submit_message directly", async () => {
-    const { error } = await alice.client.rpc("submit_message", {
+  it("cannot call submit_anonymous_message directly", async () => {
+    const { error } = await alice.client.rpc("submit_anonymous_message", {
       p_username: bobUsername,
       p_body: "hello",
       p_client_key: clientKey(),
@@ -147,7 +157,7 @@ describe("authenticated recipients and profiles", () => {
   it("enforces username format, reserved names and uniqueness in the database", async () => {
     const user = await createSignedInUser();
     try {
-      for (const username of ["ab", "Has_Upper", "has-dash", "admin"]) {
+      for (const username of ["ab", "Has_Upper", "has-dash", "admin", "a".repeat(25)]) {
         const { error } = await user.client.from("profiles").insert({ id: user.id, username });
         expect(error?.code, username).toBe("23514");
       }
@@ -244,16 +254,16 @@ describe("message ownership", () => {
   });
 });
 
-describe("submit_message", () => {
-  it("trims and accepts up to 1000 characters, counting emoji as one", async () => {
-    expect((await sendTo(aliceUsername, `  ${"a".repeat(1000)}  `)).data).toBe("sent");
-    expect((await sendTo(aliceUsername, "😀".repeat(1000))).data).toBe("sent");
+describe("submit_anonymous_message", () => {
+  it("trims and accepts up to 2000 characters, counting emoji as one", async () => {
+    expect((await sendTo(aliceUsername, `  ${"a".repeat(2000)}  `)).data).toBe("sent");
+    expect((await sendTo(aliceUsername, "😀".repeat(2000))).data).toBe("sent");
   });
 
   it("rejects empty, blank and oversized bodies", async () => {
     expect((await sendTo(aliceUsername, "")).data).toBe("invalid");
     expect((await sendTo(aliceUsername, "   \n ")).data).toBe("invalid");
-    expect((await sendTo(aliceUsername, "a".repeat(1001))).data).toBe("invalid");
+    expect((await sendTo(aliceUsername, "a".repeat(2001))).data).toBe("invalid");
   });
 
   it("reports unknown usernames", async () => {

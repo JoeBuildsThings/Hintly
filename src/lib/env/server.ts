@@ -21,7 +21,7 @@ import {
  * keep working; code that needs one calls {@link requireServerEnv}.
  */
 export const serverEnvSchema = z.object({
-  /** Used only to call submit_message and check_auth_rate_limit. */
+  /** Used only to call submit_anonymous_message and check_auth_rate_limit. */
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
   /** HMAC key for rate-limit client keys. */
   HINTLY_RATE_LIMIT_SECRET: z.preprocess(

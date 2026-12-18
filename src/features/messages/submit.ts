@@ -21,7 +21,7 @@ export type SubmitOutcome =
 const KNOWN_STATUSES = new Set<string>(["sent", "invalid", "not_found", "paused", "rate_limited"]);
 
 export const SUBMISSION_MESSAGES = {
-  invalid: "Write a message between 1 and 1000 characters.",
+  invalid: "Write a message between 1 and 2000 characters.",
   not_found: "This link is not active.",
   paused: "This inbox is paused and is not accepting messages right now.",
   rate_limited: "Too many messages from your connection. Please wait a few minutes and try again.",
@@ -61,7 +61,7 @@ export async function submitAnonymousMessage(
   });
 
   if (error || data === null || !KNOWN_STATUSES.has(data)) {
-    console.error("submit_message failed", { code: error?.code ?? "unexpected_result" });
+    console.error("submit_anonymous_message failed", { code: error?.code ?? "unexpected_result" });
     return { ok: false, reason: "unavailable", message: SUBMISSION_MESSAGES.unavailable };
   }
 

@@ -9,7 +9,7 @@ describe("usernameSchema", () => {
     expect(usernameSchema.parse("  Joe_Builds  ")).toBe("joe_builds");
   });
 
-  it.each(["ab", "a".repeat(31), "has-dash", "has space", "émile", "admin", "SUPPORT"])(
+  it.each(["ab", "a".repeat(25), "has-dash", "has space", "émile", "admin", "SUPPORT"])(
     "rejects %s",
     (value) => {
       expect(usernameSchema.safeParse(value).success).toBe(false);
@@ -25,18 +25,18 @@ describe("createProfileSchema", () => {
     });
   });
 
-  it("limits display names to 50 characters", () => {
+  it("limits display names to 80 characters", () => {
     expect(
-      createProfileSchema.safeParse({ username: "joe", displayName: "x".repeat(51) }).success,
+      createProfileSchema.safeParse({ username: "joe", displayName: "x".repeat(81) }).success,
     ).toBe(false);
   });
 });
 
 describe("messageBodySchema", () => {
-  it("trims and accepts up to 1000 code points", () => {
+  it("trims and accepts up to 2000 code points", () => {
     expect(messageBodySchema.parse("  hello  ")).toBe("hello");
-    expect(messageBodySchema.safeParse("😀".repeat(1000)).success).toBe(true);
-    expect(messageBodySchema.safeParse("a".repeat(1001)).success).toBe(false);
+    expect(messageBodySchema.safeParse("😀".repeat(2000)).success).toBe(true);
+    expect(messageBodySchema.safeParse("a".repeat(2001)).success).toBe(false);
   });
 
   it("rejects empty and whitespace-only messages", () => {
