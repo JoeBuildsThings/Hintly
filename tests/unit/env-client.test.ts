@@ -6,7 +6,7 @@ import { EnvValidationError } from "@/lib/env/shared";
 const valid = {
   NEXT_PUBLIC_APP_URL: "https://hintly.example",
   NEXT_PUBLIC_SUPABASE_URL: "https://project-ref.supabase.co/",
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-anon-key-placeholder",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-key-placeholder",
 };
 
 function captureError(fn: () => unknown): EnvValidationError {
@@ -33,7 +33,7 @@ describe("client environment", () => {
     expect(parseClientEnv(valid)).toEqual({
       NEXT_PUBLIC_APP_URL: "https://hintly.example",
       NEXT_PUBLIC_SUPABASE_URL: "https://project-ref.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-anon-key-placeholder",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-key-placeholder",
     });
   });
 
@@ -58,7 +58,7 @@ describe("client environment", () => {
     expect(error.issues).toEqual([
       "NEXT_PUBLIC_APP_URL: is required",
       "NEXT_PUBLIC_SUPABASE_URL: is required",
-      "NEXT_PUBLIC_SUPABASE_ANON_KEY: is required",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: is required",
     ]);
     expect(error.message).toContain("See .env.example");
   });

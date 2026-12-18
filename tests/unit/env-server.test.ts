@@ -22,48 +22,20 @@ describe("server environment", () => {
     }
   });
 
-  it("accepts an environment with no optional infrastructure configured", () => {
-    expect(parseServerEnv({ UPSTASH_REDIS_REST_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" })).toEqual({
-      SUPABASE_SERVICE_ROLE_KEY: undefined,
-      UPSTASH_REDIS_REST_URL: undefined,
-      UPSTASH_REDIS_REST_TOKEN: undefined,
-      AUTH_ALLOWED_REDIRECT_ORIGINS: [],
-    });
+  it("treats empty values as unset", () => {
+    expect(
+      parseServerEnv({ SUPABASE_SERVICE_ROLE_KEY: "", HINTLY_RATE_LIMIT_SECRET: " " }),
+    ).toEqual({ SUPABASE_SERVICE_ROLE_KEY: undefined, HINTLY_RATE_LIMIT_SECRET: undefined });
   });
 
-  it("parses redirect origins and rejects paths or insecure hosts", () => {
-    expect(
-      parseServerEnv({
-        AUTH_ALLOWED_REDIRECT_ORIGINS: "https://preview.hintly.example, http://localhost:3000",
-      }).AUTH_ALLOWED_REDIRECT_ORIGINS,
-    ).toEqual(["https://preview.hintly.example", "http://localhost:3000"]);
-
-    const error = captureError(() =>
-      parseServerEnv({
-        AUTH_ALLOWED_REDIRECT_ORIGINS:
-          "https://ok.example,https://bad.example/path,http://evil.example",
-      }),
-    );
-    expect(error.issues).toEqual([
-      "AUTH_ALLOWED_REDIRECT_ORIGINS.1: must be an origin only, with no path, query or fragment",
-      "AUTH_ALLOWED_REDIRECT_ORIGINS.2: must use https (http is allowed only for localhost)",
-    ]);
-  });
-
-  it("requires Upstash URL and token together", () => {
-    const error = captureError(() =>
-      parseServerEnv({ UPSTASH_REDIS_REST_URL: "https://example.upstash.io" }),
-    );
-    expect(error.issues).toEqual([
-      "UPSTASH_REDIS_REST_TOKEN: must be set together with the other Upstash Redis variable",
-    ]);
+  it("requires a rate-limit secret of at least 32 characters", () => {
+    const error = captureError(() => parseServerEnv({ HINTLY_RATE_LIMIT_SECRET: "too-short" }));
+    expect(error.issues).toEqual(["HINTLY_RATE_LIMIT_SECRET: must be at least 32 characters"]);
+    expect(error.message).not.toContain("too-short");
 
     expect(
-      parseServerEnv({
-        UPSTASH_REDIS_REST_URL: "https://example.upstash.io",
-        UPSTASH_REDIS_REST_TOKEN: "token-placeholder",
-      }).UPSTASH_REDIS_REST_TOKEN,
-    ).toBe("token-placeholder");
+      parseServerEnv({ HINTLY_RATE_LIMIT_SECRET: "x".repeat(32) }).HINTLY_RATE_LIMIT_SECRET,
+    ).toHaveLength(32);
   });
 
   it("refuses secrets that were given a NEXT_PUBLIC_ name", () => {

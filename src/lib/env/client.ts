@@ -18,7 +18,7 @@ import {
 const clientEnvShape = {
   NEXT_PUBLIC_APP_URL: requiredSecureOrigin,
   NEXT_PUBLIC_SUPABASE_URL: requiredSecureUrl,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: requiredString,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: requiredString,
 } satisfies Record<`NEXT_PUBLIC_${string}`, z.ZodType>;
 
 export const clientEnvSchema = z.object(clientEnvShape);
@@ -41,7 +41,7 @@ function readClientEnv(): EnvSource {
   return {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   };
 }
 

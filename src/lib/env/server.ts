@@ -4,10 +4,9 @@ import { z } from "zod";
 
 import {
   type EnvSource,
+  EnvValidationError,
   assertNoExposedSecrets,
-  optionalSecureUrl,
   optionalString,
-  originList,
   parseEnv,
 } from "./shared";
 
@@ -18,28 +17,18 @@ import {
  * browser fail at build time. No key here may use the `NEXT_PUBLIC_` prefix
  * (checked by tests), because Next.js would publish it.
  *
- * Variables are optional until the feature that needs them lands; feature
- * code must then require them explicitly rather than assuming they exist.
+ * Variables are optional in the schema so that pages which do not need them
+ * keep working; code that needs one calls {@link requireServerEnv}.
  */
-export const serverEnvSchema = z
-  .object({
-    /** Bypasses RLS. Only for narrowly scoped, reviewed server operations. */
-    SUPABASE_SERVICE_ROLE_KEY: optionalString,
-    UPSTASH_REDIS_REST_URL: optionalSecureUrl,
-    UPSTASH_REDIS_REST_TOKEN: optionalString,
-    AUTH_ALLOWED_REDIRECT_ORIGINS: originList,
-  })
-  .superRefine((env, ctx) => {
-    const hasUrl = env.UPSTASH_REDIS_REST_URL !== undefined;
-    const hasToken = env.UPSTASH_REDIS_REST_TOKEN !== undefined;
-    if (hasUrl !== hasToken) {
-      ctx.addIssue({
-        code: "custom",
-        path: [hasUrl ? "UPSTASH_REDIS_REST_TOKEN" : "UPSTASH_REDIS_REST_URL"],
-        message: "must be set together with the other Upstash Redis variable",
-      });
-    }
-  });
+export const serverEnvSchema = z.object({
+  /** Used only to call submit_message and check_auth_rate_limit. */
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  /** HMAC key for rate-limit client keys. */
+  HINTLY_RATE_LIMIT_SECRET: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().min(32, { error: "must be at least 32 characters" }).optional(),
+  ),
+});
 
 export type ServerEnv = z.output<typeof serverEnvSchema>;
 
@@ -59,4 +48,15 @@ let cachedServerEnv: ServerEnv | undefined;
 export function getServerEnv(): ServerEnv {
   cachedServerEnv ??= parseServerEnv(process.env);
   return cachedServerEnv;
+}
+
+/** Returns a server variable, throwing a clear error if it is not configured. */
+export function requireServerEnv<Key extends keyof ServerEnv>(
+  key: Key,
+): NonNullable<ServerEnv[Key]> {
+  const value = getServerEnv()[key];
+  if (value === undefined || value === null) {
+    throw new EnvValidationError("server", [`${key}: is required for this feature`]);
+  }
+  return value as NonNullable<ServerEnv[Key]>;
 }

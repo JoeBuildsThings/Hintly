@@ -97,20 +97,6 @@ export const requiredSecureOrigin = z.preprocess(
   z.string({ error: "is required" }).pipe(secureOrigin),
 );
 
-export const optionalSecureUrl = z.preprocess(emptyToUndefined, secureUrl.optional());
-
-/** Comma-separated list of origins. Unset or empty becomes an empty array. */
-export const originList = z.preprocess(
-  (value) =>
-    typeof value === "string"
-      ? value
-          .split(",")
-          .map((entry) => entry.trim())
-          .filter((entry) => entry !== "")
-      : [],
-  z.array(secureOrigin),
-);
-
 /**
  * Parses `source` with `schema`, throwing an {@link EnvValidationError} that
  * lists variable names and problems but never the values themselves.
