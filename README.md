@@ -20,20 +20,27 @@ Hintly is not tied to a university, faculty, employer, or other institution.
 - `@supabase/ssr` for cookie-based Next.js sessions
 - Zod for server-side input validation
 - Vercel for hosting
-- Upstash Redis for production rate limiting, subject to implementation review
+- Upstash Redis for production rate limiting
 - Vitest and Playwright for automated testing
 
-The repository contains the Phase 0 foundation: a Next.js scaffold, environment validation, security headers and CI. No product features, authentication or database schema exist yet.
+## Current implementation status
+
+The repository contains the Phase 0 engineering foundation and the first database migration. The dedicated Hintly Supabase project is active, and the initial schema has been applied and verified.
+
+The database currently contains recipient profiles, private messages, row-level security policies, profile provisioning on auth signup, a public-profile lookup function, and a server-only anonymous-message submission function.
+
+The Next.js application does not yet contain the authentication, public submission, or inbox flows. Those remain the next implementation steps. See `docs/ROADMAP.md` and `docs/DATABASE.md`.
 
 ## Project documentation
 
 - [Engineering instructions](AGENTS.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Database schema and access model](docs/DATABASE.md)
 - [Security requirements](docs/SECURITY.md)
 - [Architecture decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
 
-## Development status
+## Development
 
-See `docs/ROADMAP.md` for the current implementation sequence and `docs/DEVELOPMENT.md` for setup, scripts and the CI build gate. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
+See `docs/ROADMAP.md` for the implementation sequence and `docs/DEVELOPMENT.md` for setup, scripts and the CI build gate. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
