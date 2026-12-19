@@ -1,54 +1,78 @@
 # Hintly implementation roadmap
 
-**Current phase:** 0, repository and engineering foundation.
+**Current phase:** MVP core journey implemented on the review branch (PR #1). Not yet deployed: the hardening migration must be applied to the hosted project and Vercel configured (`docs/DEPLOYMENT.md`).
+
+**Build gate:** GitHub Actions CI (`.github/workflows/ci.yml`, Ubuntu, Node.js 22) runs lint, typecheck, unit tests, format check and the production build, plus RLS integration and Playwright end-to-end tests against a local Supabase stack. Local 32-bit ARM Termux environments cannot run `next build` (ADR-008, `docs/DEVELOPMENT.md`), so a green CI run is required before merging.
 
 ## Phase 0: Foundation
 
 - [x] Create GitHub repository.
 - [x] Establish product brief and engineering instructions.
 - [x] Document architecture, security baseline, and decisions.
-- [ ] Scaffold Next.js App Router with strict TypeScript and linting.
-- [ ] Add formatting, environment validation, and CI checks.
+- [x] Scaffold Next.js App Router with strict TypeScript and linting (Next.js 16.5.3, Tailwind CSS v4, ESM package).
+- [x] Add formatting (Prettier), environment validation (Zod, lazy, client/server split), and CI checks.
+- [x] Add baseline security headers (report-only CSP, opt-in HSTS) and development documentation.
+- [x] Confirm the first CI run on GitHub is green on the Phase 0 scaffold.
+- [ ] Enable branch protection on `main` requiring the CI check (GitHub settings).
 - [ ] Confirm the approved Stitch screens and design tokens are the implementation reference.
 
 ## Phase 1: Database and authentication
 
-- [ ] Create Supabase project and configure local/preview/production environments.
-- [ ] Design and review schema and migrations.
-- [ ] Implement profiles and unique public handles.
-- [ ] Configure email/password and Google OAuth.
-- [ ] Implement SSR clients and session refresh for the installed Next.js version.
-- [ ] Add RLS policies and tests for cross-account denial.
+- [x] Create the dedicated Hintly Supabase project.
+- [x] Design, review, commit and apply the initial versioned database migration (`20261218223934`).
+- [x] Add private messages, ownership policies, and column-scoped recipient updates.
+- [x] Add a public-profile lookup function that exposes only approved public fields.
+- [x] Harden grants, move profile creation to onboarding, make usernames immutable, add database rate limiting (`20261218233000`, ADR-012 to ADR-014).
+- [ ] Apply `20261218233000` and `20261219010000` to the hosted project and re-run the post-application checks.
+- [x] Phase 1 security hardening: layered recipient-aware limits, IPv6 /64 grouping, account-keyed auth limits, pause race fix, password change only after a fresh email link, default-privilege hardening, catalog permission tests (`20261219010000`, ADR-017 to ADR-020).
+- [x] Phase 1 security follow-up (audit C1 to C6, local only, not deployed): click-to-confirm email links that never replace a session, recovery grants that name the account, known-device sign-in throttling that cannot lock the owner out, 24-bit pair tags, expand/contract RPC wrappers, HttpOnly session cookies, provider-enforced password change (ADR-019, ADR-021 to ADR-025).
+- [ ] Hosted rollout of the follow-up: `db push`, Auth settings (secure password change, require current password, IP forwarding, SMTP), deploy, then the deferred legacy-wrapper drop (`docs/DEPLOYMENT.md`).
+- [ ] Enable Auth IP forwarding in the hosted project and set `HINTLY_AUTH_FORWARD_CLIENT_IP` (ADR-020).
+- [x] Rename the public Supabase environment variable to the publishable-key convention.
+- [x] Implement Supabase SSR clients and session refresh for Next.js 16 (`proxy.ts`).
+- [x] Implement email/password sign-up with email confirmation, sign-in, sign-out and password reset.
+- [x] Decide on Cache Components: disabled for the MVP (ADR-015).
+- [x] Add automated RLS, rate-limit and permission tests, run in CI.
+- [ ] Configure preview and production environment variables in Vercel.
+- [ ] Configure Google OAuth and redirect allow lists.
 
 ## Phase 2: Public message submission
 
-- [ ] Build public recipient link and message form.
-- [ ] Implement server-side validation and bounded request handling.
-- [ ] Implement a narrowly scoped database write path.
-- [ ] Add shared rate limiting and abuse thresholds.
-- [ ] Enforce paused-inbox behaviour on the server.
-- [ ] Test that anonymous users cannot read messages or private profile data.
+- [x] Build the public recipient link (`/u/[username]`) and message form.
+- [x] Validate with Zod on the server and bound message size (2,000 characters).
+- [x] Call the service-role-only database submission function from a Server Action.
+- [x] Add shared rate limiting per client and per recipient.
+- [x] Enforce paused-inbox behaviour in the database write path.
+- [x] Test that anonymous users cannot read messages or private profile data.
+- [x] Add a scheduled clean-up of expired rate-limit counters (`private.prune_rate_limit_counters`, ADR-018).
+- [ ] **Mandatory before launch:** enable pg_cron and run `supabase/ops/schedule-rate-limit-cleanup.sql` in each hosted environment, then confirm a successful run (`docs/DEPLOYMENT.md`, step 2). The privacy page depends on it.
+- [ ] Review abuse thresholds against real traffic; if distributed floods are observed, add a challenge shown only under recipient pressure (ADR-017).
 
 ## Phase 3: Recipient inbox
 
-- [ ] Build authenticated dashboard and inbox.
-- [ ] Implement message detail, deletion, and pause/resume controls.
-- [ ] Enforce recipient ownership in server logic and RLS.
-- [ ] Add loading, empty, error, and success states.
+- [x] Build the authenticated inbox with share link, unread markers and pagination.
+- [x] Implement message detail, read state, two-step deletion, and pause/resume controls.
+- [x] Enforce recipient ownership in server logic and RLS.
+- [x] Add empty, error, success and paused states.
+- [ ] Implement and verify account deletion.
+- [ ] Add loading states for slow connections.
 
 ## Phase 4: Abuse reporting and privacy
 
 - [ ] Implement report submission and authorised handling.
 - [ ] Define data retention and deletion semantics.
-- [ ] Write accurate privacy and acceptable-use copy.
+- [ ] Write accurate privacy and acceptable-use copy. (A plain-language `/privacy` page exists; it still needs legal review and an acceptable-use policy.)
 - [ ] Review abuse response and escalation procedures.
 
 ## Phase 5: Quality and launch readiness
 
-- [ ] Add unit, integration, and end-to-end tests.
+- [x] Add unit, integration, and end-to-end tests.
 - [ ] Test authentication, OAuth redirects, RLS, public submission, and abuse controls.
 - [ ] Review accessibility, keyboard navigation, and reduced motion.
 - [ ] Review performance, cache boundaries, and privacy-conscious logging.
+- [ ] Introduce a nonce-based enforced CSP and a CSP reporting endpoint, or record why not.
+- [x] Brand identity: logo component, favicon, Apple and Android icons, maskable icon and web app manifest from one geometry (ADR-027). Awaiting review.
+- [x] Custom not-found pages with real HTTP 404 status: global, unknown profile link, and missing inbox message. Awaiting review.
 - [ ] Configure Vercel preview and production deployments.
 - [ ] Complete a security review before public launch.
 
