@@ -6,7 +6,7 @@ The MVP runs as one Next.js application on Vercel with one Supabase project. Do 
 
 Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 
-1. **Apply pending migrations.** `20261218233000` (access hardening) and `20261219010000` (resilient rate limits) are not yet applied to the hosted project, and the application depends on both. `db push` applies them in order.
+1. **Apply pending migrations.** `20261218233000` (access hardening), `20261219010000` (resilient rate limits) and `20261219120000` (inbox keyset index) are not yet applied to the hosted project. The application depends on the first two; the third is a performance index. `db push` applies them in order.
 
    ```bash
    npx supabase@3.7.0 login
@@ -24,7 +24,7 @@ Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 
    **Order (ADR-024).** The migrations are backward compatible: `20261219010000` adds the new function signatures and keeps the old ones as `service_role`-only `LEGACY` wrappers, so the deployment currently serving traffic keeps working after `db push`.
 
-   1. Apply both migrations (`db push`). The previous application keeps working through the wrappers.
+   1. Apply the pending migrations (`db push`). The previous application keeps working through the wrappers.
    2. Set the new Auth settings in step 5 below, then deploy the application from this branch. It needs the new signatures, so never deploy it before step 1.
    3. Once the new deployment is live and no older deployment can receive traffic (including instant rollback targets you intend to use), copy `supabase/deferred/drop_legacy_rpc_signatures.sql` into `supabase/migrations/` with a later timestamp, commit it through review, and `db push` again. Until then the wrappers stay.
 

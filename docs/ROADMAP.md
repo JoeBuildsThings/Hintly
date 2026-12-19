@@ -23,7 +23,7 @@
 - [x] Add private messages, ownership policies, and column-scoped recipient updates.
 - [x] Add a public-profile lookup function that exposes only approved public fields.
 - [x] Harden grants, move profile creation to onboarding, make usernames immutable, add database rate limiting (`20261218233000`, ADR-012 to ADR-014).
-- [ ] Apply `20261218233000` and `20261219010000` to the hosted project and re-run the post-application checks.
+- [ ] Apply `20261218233000`, `20261219010000` and `20261219120000` to the hosted project and re-run the post-application checks.
 - [x] Phase 1 security hardening: layered recipient-aware limits, IPv6 /64 grouping, account-keyed auth limits, pause race fix, password change only after a fresh email link, default-privilege hardening, catalog permission tests (`20261219010000`, ADR-017 to ADR-020).
 - [x] Phase 1 security follow-up (audit C1 to C6, local only, not deployed): click-to-confirm email links that never replace a session, recovery grants that name the account, known-device sign-in throttling that cannot lock the owner out, 24-bit pair tags, expand/contract RPC wrappers, HttpOnly session cookies, provider-enforced password change (ADR-019, ADR-021 to ADR-025).
 - [ ] Hosted rollout of the follow-up: `db push`, Auth settings (secure password change, require current password, IP forwarding, SMTP), deploy, then the deferred legacy-wrapper drop (`docs/DEPLOYMENT.md`).

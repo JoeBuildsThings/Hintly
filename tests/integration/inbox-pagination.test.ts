@@ -96,4 +96,13 @@ describe("inbox pagination", () => {
     const foreign = await fetchInboxPage(recipient.client, other.id);
     expect(foreign.messages).toHaveLength(0);
   });
+
+  it("is served by an index on (recipient_id, created_at desc, id desc)", async () => {
+    const indexes = await db<{ indexdef: string }[]>`
+      select indexdef from pg_indexes
+      where schemaname = 'public' and tablename = 'messages'`;
+    expect(indexes.map((row) => row.indexdef)).toContainEqual(
+      expect.stringMatching(/\(recipient_id, created_at DESC, id DESC\)$/),
+    );
+  });
 });

@@ -11,8 +11,9 @@
 | `20261218223934` | `initial_schema.sql`                | Applied and verified on 2026-12-18.          |
 | `20261218233000` | `harden_access_and_rate_limits.sql` | **Not applied yet.** Apply before launching. |
 | `20261219010000` | `resilient_rate_limits.sql`         | **Not applied yet.** Apply after the above.  |
+| `20261219120000` | `inbox_keyset_index.sql`            | **Not applied yet.** Apply after the above.  |
 
-Applied migrations are never edited or deleted. Changes go into a new migration. Apply pending migrations, in order, with `npx supabase@3.7.0 db push` after linking the project (see `docs/DEPLOYMENT.md`). The application code on this branch expects all three migrations: it calls the four-argument `submit_anonymous_message` and `check_auth_rate_limit` and the new `record_failed_sign_in`, which exist only after `20261219010000`.
+Applied migrations are never edited or deleted. Changes go into a new migration. Apply pending migrations, in order, with `npx supabase@3.7.0 db push` after linking the project (see `docs/DEPLOYMENT.md`). The inbox keyset index (`20261219120000`) replaces `messages_recipient_created_idx` with `(recipient_id, created_at desc, id desc)` for the inbox's composite cursor; it changes no permissions. The application code on this branch expects the earlier migrations: it calls the four-argument `submit_anonymous_message` and `check_auth_rate_limit` and the new `record_failed_sign_in`, which exist only after `20261219010000`.
 
 ## Data model
 
