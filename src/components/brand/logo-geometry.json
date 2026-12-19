@@ -1,0 +1,48 @@
+{
+  "_source": "Traced from the Hintly brand board (main lockup, 2576x1449 px). Units are source pixels; origin is the symbol's top-left. Regenerate assets with scripts/brand/generate-assets.mjs.",
+  "colors": {
+    "cream": "#EFEBE4",
+    "amber": "#F1B241",
+    "ink": "#121210",
+    "night": "#0A0A0A"
+  },
+  "symbol": {
+    "width": 178,
+    "height": 244,
+    "pills": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 50,
+        "height": 217,
+        "radius": 25
+      },
+      {
+        "x": 127,
+        "y": 26,
+        "width": 51,
+        "height": 218,
+        "radius": 25.5
+      }
+    ],
+    "bar": "M64 102 L166 90 A10.25 10.25 0 0 1 166 110.5 L64 153 Z",
+    "knockout": 14
+  },
+  "wordmark": {
+    "x": 256.1,
+    "y": 58.6,
+    "height": 127.4,
+    "paths": [
+      "M0 0 L27.9 0 L27.9 51.5 L81.6 51.5 L81.6 0 L109.4 0 L109.4 127.4 L81.6 127.4 L81.6 74.6 L27.9 74.6 L27.9 127.4 L0 127.4 Z",
+      "M136.9 0 L164.8 0 L164.8 127.4 L136.9 127.4 Z",
+      "M192.5 0 L227.7 0 L284.3 89.6 L284.3 0 L310.7 0 L310.7 127.4 L277.4 127.4 L219.5 34.4 L219.5 127.4 L192.5 127.4 Z",
+      "M327.9 0 L429.3 0 L429.3 23.8 L391.9 23.8 L391.9 127.4 L364.8 127.4 L364.8 23.8 L327.9 23.8 Z",
+      "M446.7 0 L474 0 L474 103.3 L526.9 103.3 L526.9 127.4 L446.7 127.4 Z",
+      "M514.1 0 L546.7 0 L573.1 61.2 L600.4 0 L631.9 0 L586.9 86 L586.9 127.4 L558.8 127.4 L558.8 86 Z"
+    ]
+  },
+  "lockup": {
+    "width": 888.0,
+    "height": 244
+  }
+}
