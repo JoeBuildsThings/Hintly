@@ -1,0 +1,384 @@
+@import "tailwindcss";
+
+/*
+ * Hintly design tokens. Dark is the only theme: warm graphite with an amber
+ * accent. Mark is the brand amber from the Hintly logo (see
+ * components/brand/logo-geometry.json). Names are semantic (paper = page background, ink = main text,
+ * mark = accent) so components never mention a raw colour.
+ *
+ * Contrast on paper (WCAG): ink 16.4:1, muted 7.4:1, mark 10.1:1, danger 7.7:1;
+ * on-mark text on mark 9.7:1; control edges 3.6:1 (WCAG 1.4.11).
+ */
+@theme {
+  --color-paper: #121110;
+  --color-raised: #1a1917;
+  --color-sunk: #0d0c0b;
+  --color-line: #2e2b27;
+  --color-edge: #726c62;
+  --color-ink: #f3efe6;
+  --color-muted: #a8a196;
+  --color-mark: #f1b241;
+  --color-on-mark: #1d1406;
+  --color-danger: #ff7f70;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Motion. One easing family, a few durations. Every animation moves only
+ * transform and opacity, which the browser composites off the main thread,
+ * so nothing here triggers layout or repaints text.
+ */
+@theme static {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --duration-quick: 140ms;
+  --duration-base: 260ms;
+  --duration-slow: 520ms;
+
+  --animate-rise: rise var(--duration-base) var(--ease-out-soft) both;
+  --animate-pop: pop var(--duration-base) var(--ease-out-soft) both;
+  --animate-grow-y: grow-y var(--duration-slow) var(--ease-out-soft) both;
+  --animate-spin: spin 0.8s linear infinite;
+}
+
+/* Content that is already visible settles into place: movement, no fade. */
+@keyframes settle {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Something that appears in response to an action: fades and rises. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Scroll-linked reveal below the fold. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-paper);
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern";
+  }
+
+  ::selection {
+    background: var(--color-mark);
+    color: var(--color-on-mark);
+  }
+
+  /* One focus ring everywhere: amber, offset, never removed without a replacement. */
+  :focus-visible {
+    outline: 2px solid var(--color-mark);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /*
+   * Page content that is on screen from the first paint. It settles into
+   * place without fading, so it is readable immediately (no LCP delay) and
+   * never doubles the page transition's fade. Siblings set --i to cascade.
+   */
+  .settle {
+    animation: settle var(--duration-slow) var(--ease-out-soft) both;
+    animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+  }
+
+  /*
+   * Something that appears because of an action (an error, a confirmation,
+   * a changed status). Never used for page content, which the page
+   * transition already fades.
+   */
+  .enter {
+    animation: var(--animate-rise);
+    animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background: var(--color-line);
+  }
+
+  /* Placeholders pulse together: one composited layer instead of one each. */
+  .skeleton-group {
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+
+  /* Small circular progress indicator for buttons. */
+  .spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: var(--animate-spin);
+  }
+}
+
+/*
+ * Scroll-linked reveal where supported (no JavaScript; runs on the
+ * compositor in Chromium). Elsewhere, and in print, .settle on the same
+ * element plays on load instead.
+ */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 6%) entry calc(60% + var(--i, 0) * 6%);
+    }
+  }
+}
+
+/*
+ * Page transitions (React <ViewTransition> in PageShell). React owns the
+ * navigation: the old page lifts away and fades, the new one rises in. No
+ * page element runs its own fade, so the two never stack. About 280 ms.
+ */
+::view-transition {
+  /* Taps during a transition reach the live page, not the overlay. */
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: page-leave 150ms var(--ease-in-soft) both;
+}
+::view-transition-new(.page-in) {
+  animation: page-enter 240ms var(--ease-out-soft) 40ms both;
+}
+::view-transition-group(root) {
+  animation-duration: 240ms;
+}
+/* Loading skeletons fade without moving, so content rises in only once. */
+::view-transition-new(.placeholder-in) {
+  animation: fade-in 150ms var(--ease-out-soft) both;
+}
+::view-transition-old(.placeholder-out) {
+  animation: fade-out 120ms var(--ease-in-soft) both;
+}
+
+/* The header stays put, so the content moves, not the whole screen. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* A message row expanding into the message page, and collapsing back. */
+::view-transition-group(.message-morph) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+/*
+ * Reduced motion: a second tier, not an off switch. Spatial movement goes
+ * (no rising, settling, scaling, sliding or morphing); opacity changes stay
+ * short where they explain what changed; loading states stay visible.
+ * Redefining keyframes here (later definitions win) swaps the motion
+ * without touching any component. Nothing is ever hidden while waiting.
+ */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes settle {
+    from,
+    to {
+      transform: none;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Rules and progress bars appear at their final size. */
+  @keyframes grow-y {
+    from,
+    to {
+      transform: none;
+    }
+  }
+  @keyframes grow-x {
+    from,
+    to {
+      transform: scaleX(0.9);
+    }
+  }
+  @keyframes ripple {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
+  /* Loading stays visible: placeholders hold still, the spinner pulses. */
+  @keyframes breathe {
+    from,
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes spin {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .settle,
+  .enter {
+    animation-delay: 0s;
+  }
+  .spinner {
+    animation-duration: 1.2s;
+    animation-timing-function: ease-in-out;
+  }
+
+  ::view-transition-old(.page-out) {
+    animation: fade-out 100ms linear both;
+  }
+  ::view-transition-new(.page-in) {
+    animation: fade-in 140ms linear both;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 140ms;
+  }
+  /* The message appears in place with a short fade: no growing or moving. */
+  ::view-transition-group(.message-morph) {
+    animation-duration: 0s;
+  }
+  ::view-transition-old(.message-morph) {
+    display: none;
+  }
+  ::view-transition-new(.message-morph) {
+    animation: fade-in 140ms linear both;
+  }
+}

@@ -20,19 +20,31 @@ Hintly is not tied to a university, faculty, employer, or other institution.
 - `@supabase/ssr` for cookie-based Next.js sessions
 - Zod for server-side input validation
 - Vercel for hosting
-- Upstash Redis for production rate limiting, subject to implementation review
+- PostgreSQL-backed rate limiting (ADR-012); Upstash Redis remains an option if load requires it
 - Vitest and Playwright for automated testing
 
-The repository is currently in the documentation and foundation stage. No production application code or database schema is implied by this document.
+## Current implementation status
+
+The MVP core journey is implemented on the review branch and tested end to end against a local Supabase stack:
+
+- Recipients sign up with email and password (with email confirmation), choose a permanent username and get a share link `/u/<username>`.
+- Anyone with the link can send an anonymous message without an account.
+- Recipients read messages in a private inbox, mark them read by opening them, delete them, and pause or resume incoming messages.
+- Access control is enforced by PostgreSQL Row Level Security and least-privilege grants, with database rate limiting on submissions and authentication.
+
+Not done yet: deployment, abuse reporting, account deletion, Google sign-in. See `docs/ROADMAP.md`, `docs/DATABASE.md` and `docs/DEPLOYMENT.md`.
 
 ## Project documentation
 
 - [Engineering instructions](AGENTS.md)
+- [Development guide](docs/DEVELOPMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Database schema and access model](docs/DATABASE.md)
+- [Deployment](docs/DEPLOYMENT.md)
 - [Security requirements](docs/SECURITY.md)
 - [Architecture decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
 
-## Development status
+## Development
 
-See `docs/ROADMAP.md` for the current implementation sequence. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
+See `docs/ROADMAP.md` for the implementation sequence and `docs/DEVELOPMENT.md` for setup, scripts and the CI build gate. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
