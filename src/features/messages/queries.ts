@@ -2,48 +2,15 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const INBOX_PAGE_SIZE = 30;
+import type { InboxCursor } from "./inbox-cursor";
+import { type InboxMessage, type InboxPage, fetchInboxPage, toInboxMessage } from "./inbox-page";
 
-export type InboxMessage = {
-  id: string;
-  body: string;
-  createdAt: string;
-  readAt: string | null;
-};
-
-type Row = { id: string; body: string; created_at: string; read_at: string | null };
-
-function toMessage(row: Row): InboxMessage {
-  return { id: row.id, body: row.body, createdAt: row.created_at, readAt: row.read_at };
-}
-
-/**
- * Newest-first page of the signed-in recipient's messages. RLS restricts rows
- * to the recipient; the explicit filter keeps the query plan on the index.
- */
+/** Newest-first page of the signed-in recipient's messages (see fetchInboxPage). */
 export async function listInboxMessages(
   recipientId: string,
-  before?: string,
-): Promise<{ messages: InboxMessage[]; nextCursor: string | null }> {
-  const supabase = await createSupabaseServerClient();
-  let query = supabase
-    .from("messages")
-    .select("id, body, created_at, read_at")
-    .eq("recipient_id", recipientId)
-    .order("created_at", { ascending: false })
-    .limit(INBOX_PAGE_SIZE + 1);
-  if (before) {
-    query = query.lt("created_at", before);
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    throw new Error(`Could not load messages (${error.code})`);
-  }
-  const rows = data ?? [];
-  const hasMore = rows.length > INBOX_PAGE_SIZE;
-  const page = rows.slice(0, INBOX_PAGE_SIZE).map(toMessage);
-  return { messages: page, nextCursor: hasMore ? (page.at(-1)?.createdAt ?? null) : null };
+  cursor?: InboxCursor | null,
+): Promise<InboxPage> {
+  return fetchInboxPage(await createSupabaseServerClient(), recipientId, cursor);
 }
 
 export async function countUnreadMessages(recipientId: string): Promise<number> {
@@ -70,5 +37,5 @@ export async function getInboxMessage(id: string): Promise<InboxMessage | null> 
   if (error) {
     throw new Error(`Could not load message (${error.code})`);
   }
-  return data ? toMessage(data) : null;
+  return data ? toInboxMessage(data) : null;
 }

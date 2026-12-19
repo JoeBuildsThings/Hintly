@@ -103,6 +103,7 @@ Implemented as `submit_anonymous_message`, a security-definer function executabl
 3. Next.js server code verifies the session using the current Supabase-recommended verification method. Do not trust decoded cookie contents alone.
 4. Database queries run with the authenticated user's context and RLS protections.
 5. Recipients can only read, delete, and manage messages belonging to their own account.
+6. The inbox pages with a keyset cursor on `(created_at, id)`, newest first (`features/messages/inbox-page.ts`). Ordering by the timestamp alone would skip messages that share a timestamp at a page boundary; the id breaks ties so every message appears exactly once. The cursor travels as one validated `before` parameter (`features/messages/inbox-cursor.ts`); a malformed value shows the first page.
 
 ### Pause incoming messages
 

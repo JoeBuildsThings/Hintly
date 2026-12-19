@@ -6,7 +6,7 @@ import { LinkPending } from "@/components/link-pending";
 import { AppHeader, PageShell } from "@/components/site-header";
 import { Callout, Notice, PageTitle, SectionHeading, buttonStyles, cx } from "@/components/ui";
 import { countUnreadMessages, listInboxMessages } from "@/features/messages/queries";
-import { inboxCursorSchema } from "@/features/messages/schemas";
+import { encodeInboxCursor, parseInboxCursor } from "@/features/messages/inbox-cursor";
 import { CopyLink } from "@/features/profiles/components/copy-link";
 import { PauseToggle } from "@/features/profiles/components/pause-toggle";
 import { requireProfile } from "@/features/profiles/queries";
@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Inbox", robots: { index: false } };
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const { user, profile } = await requireProfile("/inbox");
   const params = await searchParams;
-  const cursor = inboxCursorSchema.safeParse(params.before);
-  const before = cursor.success ? cursor.data : undefined;
+  // A missing or malformed cursor shows the first page.
+  const before = parseInboxCursor(params.before);
 
   const [{ messages, nextCursor }, unread] = await Promise.all([
     listInboxMessages(user.id, before),
@@ -143,7 +143,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
             ) : null}
             {nextCursor ? (
               <Link
-                href={`/inbox?before=${encodeURIComponent(nextCursor)}`}
+                href={`/inbox?before=${encodeURIComponent(encodeInboxCursor(nextCursor))}`}
                 className={buttonStyles.quiet}
               >
                 Older messages

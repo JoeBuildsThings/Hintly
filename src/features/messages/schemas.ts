@@ -19,6 +19,3 @@ export const messageBodySchema = z
   });
 
 export const messageIdSchema = z.uuid({ error: "Unknown message." });
-
-/** Matches `messages.created_at` values used as an inbox pagination cursor. */
-export const inboxCursorSchema = z.iso.datetime({ offset: true });
