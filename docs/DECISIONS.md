@@ -276,3 +276,13 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Reason:** a single geometry keeps the header, footer, not-found pages, favicon and install icons identical and prevents logo files from being copied into components. Inline SVG costs no request, is crisp at any size and inherits colour. The script uses `sharp`, which Next.js already installs for image optimisation, so no dependency is added; if a future Next.js drops it, the script fails loudly and the committed assets stay valid.
 
 **Trade-offs:** the wordmark is traced outlines, not a font, so changing the lettering means re-tracing. The generated PNGs and ICO are committed build inputs and must be regenerated, not hand-edited, after any change to the geometry. `/manifest.webmanifest` is excluded from the session-refreshing proxy, like other static files; it carries no user data.
+
+## ADR-028: Phone-first home page, no scroll-triggered reveals
+
+**Status:** Proposed (awaiting review).
+
+**Decision:** The home page leads with the product on a 360px screen: headline, a one-line explanation, an example inbox (two rows, labelled as examples) and a single full-width "Create your link" button, all inside the first screen. The home header shows the logo and "Sign in" only (`PublicHeader showCta={false}`), so no action appears twice. Other public pages keep the header button. Header links no longer wrap, and "Sign in" has a 44px touch target. "How it works" is a compact numbered list. The scroll-linked `.reveal` animation is removed; the one load cascade (`.settle`) stays.
+
+**Reason:** on the live site at phone width the header wrapped, the first screen showed four buttons for two actions, and the example message, which explains the product fastest, sat below the fold. Scroll-triggered fades are excluded by the project owner's build rules and can leave content invisible to tools that capture pages without scrolling.
+
+**Trade-offs:** visitors on the home page reach sign-up only through the hero button. Desktop keeps the single 768px column.

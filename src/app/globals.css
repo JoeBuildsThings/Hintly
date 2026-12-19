@@ -65,18 +65,6 @@
   }
 }
 
-/* Scroll-linked reveal below the fold. */
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes pop {
   0% {
     opacity: 0;
@@ -231,21 +219,6 @@
     border: 2px solid currentColor;
     border-right-color: transparent;
     animation: var(--animate-spin);
-  }
-}
-
-/*
- * Scroll-linked reveal where supported (no JavaScript; runs on the
- * compositor in Chromium). Elsewhere, and in print, .settle on the same
- * element plays on load instead.
- */
-@supports (animation-timeline: view()) {
-  @media screen and (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry calc(var(--i, 0) * 6%) entry calc(60% + var(--i, 0) * 6%);
-    }
   }
 }
 

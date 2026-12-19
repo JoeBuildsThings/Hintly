@@ -39,10 +39,13 @@ export const navLink =
 export function PublicHeader({
   showAuthLinks = true,
   quietCta = false,
+  showCta = true,
 }: {
   showAuthLinks?: boolean;
   /** Use on pages whose own primary action should stand out, such as the send page. */
   quietCta?: boolean;
+  /** Hide the sign-up button where the page already leads with it (the home page). */
+  showCta?: boolean;
 }) {
   return (
     <header style={headerAnchor} className={headerFrame}>
@@ -50,15 +53,29 @@ export function PublicHeader({
       {showAuthLinks ? (
         <nav aria-label="Account" className="flex items-center gap-4 text-[0.96rem] sm:gap-6">
           {/* Below 360px only the sign-up button fits; sign-up and the home page both link to sign-in. */}
-          <Link href="/login" className={cx(navLink, "hidden min-[360px]:inline")}>
+          <Link
+            href="/login"
+            className={cx(
+              navLink,
+              // A 44px tall touch target without moving the text.
+              "-my-2.5 py-2.5 whitespace-nowrap",
+              showCta ? "hidden min-[360px]:inline" : "inline",
+            )}
+          >
             Sign in
           </Link>
-          <Link
-            href="/signup"
-            className={cx(quietCta ? buttonStyles.quiet : buttonStyles.primary, compactButton)}
-          >
-            Create your link
-          </Link>
+          {showCta ? (
+            <Link
+              href="/signup"
+              className={cx(
+                quietCta ? buttonStyles.quiet : buttonStyles.primary,
+                compactButton,
+                "whitespace-nowrap",
+              )}
+            >
+              Create your link
+            </Link>
+          ) : null}
         </nav>
       ) : null}
     </header>
