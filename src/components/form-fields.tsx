@@ -2,8 +2,19 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cx } from "./ui";
 
-export const inputStyles =
-  "block w-full rounded-[10px] border border-line bg-raised px-3.5 py-2.5 text-[1rem] text-ink placeholder:text-muted/70 aria-[invalid=true]:border-danger";
+/*
+ * Controls sit slightly below the page (sunk) with a 3.6:1 edge, so their
+ * boundary meets WCAG 1.4.11. On focus the edge turns amber and a soft amber
+ * halo appears; the global outline is replaced, not stacked. The change is
+ * instant on purpose: animating a border or shadow repaints the field on
+ * every frame, which costs more than it adds on slower phones.
+ */
+const fieldBase =
+  "block w-full border border-edge bg-sunk text-ink caret-mark placeholder:text-muted/80 hover:border-muted focus:border-mark focus:bg-raised focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-mark)_22%,transparent)] focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-danger)_22%,transparent)]";
+
+export const inputStyles = `${fieldBase} rounded-[10px] px-3.5 py-2.5 text-[1rem]`;
+
+export const textareaStyles = `${fieldBase} resize-y rounded-[14px] px-4 py-3.5 text-[1.1rem] leading-relaxed`;
 
 type FieldProps = {
   name: string;
@@ -20,7 +31,7 @@ export function Field({ name, label, hint, error, className, id, ...inputProps }
   const errorId = error ? `${inputId}-error` : undefined;
   return (
     <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={inputId} className="block font-bold">
+      <label htmlFor={inputId} className="block text-[0.98rem] font-bold">
         {label}
       </label>
       {hint ? (
@@ -37,7 +48,7 @@ export function Field({ name, label, hint, error, className, id, ...inputProps }
         {...inputProps}
       />
       {error ? (
-        <p id={errorId} className="text-[0.92rem] font-bold text-danger">
+        <p id={errorId} className="enter text-[0.92rem] font-bold text-danger">
           {error}
         </p>
       ) : null}

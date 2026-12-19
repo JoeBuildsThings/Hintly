@@ -89,6 +89,7 @@ jobs:
             echo "SUPABASE_TEST_URL=$API_URL"
             echo "SUPABASE_TEST_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "SUPABASE_TEST_SECRET_KEY=$SECRET_KEY"
+            echo "SUPABASE_TEST_DB_URL=$DB_URL"
             echo "MAILPIT_URL=$MAILPIT_URL"
             echo "NEXT_PUBLIC_APP_URL=http://localhost:3000"
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"

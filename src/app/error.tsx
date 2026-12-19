@@ -1,6 +1,6 @@
 "use client";
 
-import { PageShell } from "@/components/site-header";
+import { PageShell, PublicHeader } from "@/components/site-header";
 import { Lede, PageTitle, buttonStyles } from "@/components/ui";
 
 export default function ErrorPage({
@@ -11,14 +11,17 @@ export default function ErrorPage({
 }) {
   // The error itself is not shown: details stay in server logs.
   return (
-    <PageShell>
-      <PageTitle>Something went wrong</PageTitle>
-      <Lede>The page could not be loaded. Try again in a moment.</Lede>
-      <div className="mt-8">
-        <button type="button" onClick={reset} className={buttonStyles.primary}>
-          Try again
-        </button>
-      </div>
-    </PageShell>
+    <>
+      <PublicHeader showAuthLinks={false} />
+      <PageShell>
+        <PageTitle>Something went wrong</PageTitle>
+        <Lede>The page could not be loaded. Try again in a moment.</Lede>
+        <div className="mt-8">
+          <button type="button" onClick={reset} className={buttonStyles.primary}>
+            Try again
+          </button>
+        </div>
+      </PageShell>
+    </>
   );
 }

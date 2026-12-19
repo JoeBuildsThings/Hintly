@@ -40,7 +40,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <AppHeader unreadCount={unread} />
+      <AppHeader unreadCount={unread} current="settings" />
       <PageShell>
         <PageTitle>Settings</PageTitle>
         <div className="mt-8">
@@ -52,10 +52,21 @@ export default async function SettingsPage() {
           </Section>
 
           <Section id="pause-heading" title="Incoming messages">
-            <p>
-              {profile.acceptingMessages
-                ? "Your inbox is open. Anyone with your link can send you a message."
-                : "Your inbox is paused. Your page tells visitors you are not accepting messages, and new submissions are refused."}
+            {/* Keyed on the state, so the new status rises in after a change. */}
+            <p key={String(profile.acceptingMessages)} className="enter flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className={
+                  profile.acceptingMessages
+                    ? "mt-[0.55em] size-2.5 shrink-0 rounded-full bg-mark"
+                    : "mt-[0.55em] size-2.5 shrink-0 rounded-full border-2 border-edge"
+                }
+              />
+              <span>
+                {profile.acceptingMessages
+                  ? "Your inbox is open. Anyone with your link can send you a message."
+                  : "Your inbox is paused. Your page tells visitors you are not accepting messages, and new submissions are refused."}
+              </span>
             </p>
             <PauseToggle accepting={profile.acceptingMessages} />
           </Section>

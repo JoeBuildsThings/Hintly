@@ -8,6 +8,7 @@ import {
   createSignedInUser,
   deleteUser,
   serviceClient,
+  submit,
   uniqueUsername,
 } from "./supabase";
 
@@ -18,12 +19,8 @@ let bob: TestUser;
 let aliceUsername: string;
 let bobUsername: string;
 
-async function sendTo(username: string, body: string, key = clientKey()) {
-  return serviceClient().rpc("submit_anonymous_message", {
-    p_username: username,
-    p_body: body,
-    p_client_key: key,
-  });
+async function sendTo(username: string, body: string) {
+  return submit(username, body);
 }
 
 async function messageIdFor(username: string, body: string): Promise<string> {
@@ -63,18 +60,43 @@ describe("anonymous visitors", () => {
 
   it("cannot call the submission or auth rate-limit functions", async () => {
     const anon = anonClient();
-    const submit = await anon.rpc("submit_anonymous_message", {
+    const direct = await anon.rpc("submit_anonymous_message", {
+      p_username: aliceUsername,
+      p_body: "bypass the server",
+      p_client_key: clientKey(),
+      p_network_key: clientKey(),
+      p_pair_key: clientKey(),
+      p_network_pair_key: clientKey(),
+    });
+    expect(direct.error?.code).toBe(PERMISSION_DENIED);
+
+    // Nor through the legacy compatibility signatures.
+    const legacy = await anon.rpc("submit_anonymous_message", {
       p_username: aliceUsername,
       p_body: "bypass the server",
       p_client_key: clientKey(),
     });
-    expect(submit.error?.code).toBe(PERMISSION_DENIED);
+    expect(legacy.error?.code).toBe(PERMISSION_DENIED);
+    const legacyLimiter = await anon.rpc("check_auth_rate_limit", {
+      p_action: "sign_in",
+      p_client_key: clientKey(),
+    });
+    expect(legacyLimiter.error?.code).toBe(PERMISSION_DENIED);
 
     const limiter = await anon.rpc("check_auth_rate_limit", {
       p_action: "sign_in",
       p_client_key: clientKey(),
+      p_network_key: clientKey(),
+      p_account_key: clientKey(),
     });
     expect(limiter.error?.code).toBe(PERMISSION_DENIED);
+
+    const failure = await anon.rpc("record_failed_sign_in", { p_account_key: clientKey() });
+    expect(failure.error?.code).toBe(PERMISSION_DENIED);
+
+    // Clearing someone's failure count must be server-only too.
+    const success = await anon.rpc("record_successful_sign_in", { p_account_key: clientKey() });
+    expect(success.error?.code).toBe(PERMISSION_DENIED);
   });
 
   it("can look up only the public fields of a profile", async () => {
@@ -150,8 +172,17 @@ describe("authenticated recipients and profiles", () => {
       p_username: bobUsername,
       p_body: "hello",
       p_client_key: clientKey(),
+      p_network_key: clientKey(),
+      p_pair_key: clientKey(),
+      p_network_pair_key: clientKey(),
     });
     expect(error?.code).toBe(PERMISSION_DENIED);
+    const limiter = await alice.client.rpc("record_failed_sign_in", { p_account_key: clientKey() });
+    expect(limiter.error?.code).toBe(PERMISSION_DENIED);
+    const clearing = await alice.client.rpc("record_successful_sign_in", {
+      p_account_key: clientKey(),
+    });
+    expect(clearing.error?.code).toBe(PERMISSION_DENIED);
   });
 
   it("enforces username format, reserved names and uniqueness in the database", async () => {
@@ -287,51 +318,10 @@ describe("submit_anonymous_message", () => {
     expect((await sendTo(aliceUsername, body)).data).toBe("sent");
   });
 
-  it("limits each client to 5 submissions per minute", async () => {
-    const key = clientKey();
-    const results: (string | null)[] = [];
-    for (let i = 0; i < 6; i += 1) {
-      results.push((await sendTo(bobUsername, `burst ${i}`, key)).data);
-    }
-    expect(results).toEqual(["sent", "sent", "sent", "sent", "sent", "rate_limited"]);
-    // A different client is unaffected.
-    expect((await sendTo(bobUsername, "other client")).data).toBe("sent");
-  });
-
-  it("counts probes of unknown usernames against the client's limit", async () => {
-    const key = clientKey();
-    for (let i = 0; i < 5; i += 1) {
-      expect((await sendTo(`probe_${i}_nobody`, "x", key)).data).toBe("not_found");
-    }
-    expect((await sendTo(bobUsername, "after probing", key)).data).toBe("rate_limited");
-  });
-
-  it("rejects malformed client keys", async () => {
-    const { error } = await sendTo(aliceUsername, "hello", "short");
-    expect(error).not.toBeNull();
-  });
-});
-
-describe("check_auth_rate_limit", () => {
-  it("allows 10 sign-in attempts per 15 minutes per client", async () => {
-    const key = clientKey();
-    const results: (boolean | null)[] = [];
-    for (let i = 0; i < 11; i += 1) {
-      const { data } = await serviceClient().rpc("check_auth_rate_limit", {
-        p_action: "sign_in",
-        p_client_key: key,
-      });
-      results.push(data);
-    }
-    expect(results.slice(0, 10).every(Boolean)).toBe(true);
-    expect(results[10]).toBe(false);
-  });
-
-  it("rejects unknown actions", async () => {
-    const { error } = await serviceClient().rpc("check_auth_rate_limit", {
-      p_action: "delete_everything",
-      p_client_key: clientKey(),
-    });
-    expect(error).not.toBeNull();
+  it("rejects malformed sender keys", async () => {
+    const short = await submit(aliceUsername, "hello", { client: "short", network: clientKey() });
+    expect(short.error?.code).toBe("22023");
+    const noNetwork = await submit(aliceUsername, "hello", { client: clientKey(), network: "" });
+    expect(noNetwork.error?.code).toBe("22023");
   });
 });

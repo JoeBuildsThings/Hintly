@@ -54,9 +54,19 @@ regenerates `src/lib/supabase/database.types.ts` after a schema change. CI fails
 | `npm run build`            | Production build.                                                                    |
 | `npm run db:types`         | Regenerates database types from the local stack.                                     |
 
-`test:integration` reads `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY` and `SUPABASE_TEST_SECRET_KEY` (the local stack's `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY`). Never point these at a hosted project: the tests create and delete users.
+`test:integration` reads `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SECRET_KEY` and `SUPABASE_TEST_DB_URL` (the local stack's `API_URL`, `PUBLISHABLE_KEY`, `SECRET_KEY` and `DB_URL`). The direct database connection is used to inspect permissions, hold transactions open for race tests and age rate-limit counters; it refuses any host other than localhost. Never point these at a hosted project: the tests create and delete users.
 
 For `test:e2e`, run `npm run build` first with `.env.local` in place. Each run uses its own client address so local rate limits do not carry over; if you hit "Too many attempts" while testing by hand, run `npx supabase@3.7.0 db reset`.
+
+## Brand assets
+
+The logo lives once, in `src/components/brand/logo-geometry.json`. Use the `Logo` component in pages (`<Logo />` for the lockup, `<Logo variant="symbol" />` for the mark); never copy the SVG into a component. After changing the geometry, regenerate the favicon, app icons and standalone SVGs:
+
+```bash
+node scripts/brand/generate-assets.mjs
+```
+
+The script uses `sharp`, which Next.js installs. It writes to `src/app/` (favicon, icon, Apple touch icon), `public/icons/` and `public/brand/`. See ADR-027.
 
 ## Environment variables
 

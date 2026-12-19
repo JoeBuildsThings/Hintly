@@ -84,15 +84,15 @@ This log records material decisions. Add new entries rather than silently changi
 
 ## ADR-011: Next.js 16 scaffold defaults
 
-**Status:** Accepted for Phase 0, review in Phase 1
+**Status:** Accepted for Phase 0. The Cache Components and partial prefetching part is superseded by ADR-015; the rest stands.
 
-**Decision:** The application was scaffolded with `create-next-app` 16.5.3 (App Router, `src/` directory, TypeScript strict, Tailwind CSS v4 through `@tailwindcss/turbopack`, ESLint, `@/*` alias). Its defaults `cacheComponents: true` and `partialPrefetching: true` are kept. The package uses `"type": "module"`.
+**Decision:** The application was scaffolded with `create-next-app` 16.5.3 (App Router, `src/` directory, TypeScript strict, Tailwind CSS v4 through `@tailwindcss/turbopack`, ESLint, `@/*` alias). Its defaults `cacheComponents: true` and `partialPrefetching: true` were kept for Phase 0 and turned off for the MVP (ADR-015); `next.config.ts` no longer sets either. The package uses `"type": "module"`.
 
 **Reason:** These are the framework's current recommended defaults. Cache Components changes how dynamic data, including request-time environment reads and authenticated data, must be marked; Phase 1 must confirm it fits Supabase SSR sessions and private inbox pages (which must never be cached in shared caches) before building on it.
 
 ## ADR-012: Shared rate limiting in PostgreSQL instead of Upstash for the MVP
 
-**Status:** Accepted for MVP. Refines ADR-006; supersedes the Upstash variables added in Phase 0.
+**Status:** Accepted for MVP. Refines ADR-006; supersedes the Upstash variables added in Phase 0. The fixed windows and opportunistic clean-up are superseded by ADR-017 and ADR-018.
 
 **Decision:** Rate limits for anonymous submissions and for sign-in, sign-up and password reset are fixed-window counters in `private.rate_limit_counters`, consumed inside security-definer functions callable only by `service_role`. Clients are keyed by an HMAC of their IP address (`HINTLY_RATE_LIMIT_SECRET`), so raw addresses are never stored. The Upstash variables were removed because nothing used them.
 
@@ -129,3 +129,150 @@ This log records material decisions. Add new entries rather than silently changi
 **Decision:** Email confirmation and password reset use Supabase's token-hash flow handled by `/auth/confirm` (custom email templates in `supabase/templates/`). All Supabase calls happen on the server (Server Components, Server Actions, the confirm route and `proxy.ts`); there is no browser Supabase client. Identity is verified with `getClaims()`.
 
 **Reason:** Token-hash links work even when the link is opened in a different browser from the one that signed up, unlike the PKCE code flow. Keeping Supabase off the browser removes a class of client-side mistakes and keeps the publishable key's use to server code, with RLS as the backstop.
+
+## ADR-017: Layered, recipient-aware submission limits
+
+**Status:** Accepted. Refines ADR-012. Migration `20261219010000` (not yet applied to the hosted project).
+
+**Context:** The MVP limited each IP address (30 per hour) and each recipient (200 per hour, shared). One person on one address could not exhaust a recipient alone, but a person rotating addresses, or a small coordinated group, could fill the shared allowance and block every genuine sender for the rest of the hour. Full IPv6 addresses made rotation free: one device controls a whole /64.
+
+**Decision:**
+
+1. Group addresses into an IPv4 address or IPv6 /64 ("client") and an IPv4 /24 or IPv6 /48 ("network"), each HMAC'd on the server.
+2. Keep per-client limits and add a per-network limit, all checked before the recipient lookup.
+3. Add pair limits per client and per network for each recipient, so one sender or one network is held to a small fraction of any recipient's capacity.
+4. When a recipient has accepted 50 or more messages in the last hour, tighten the hourly pair limits to 1 per client and 3 per network. This is the measurable signal of abuse: a sudden volume aimed at one person.
+5. Keep the aggregate recipient limit of 200 accepted messages an hour as a safety cap, counting accepted messages only, exactly under concurrency.
+6. Use sliding-window estimates instead of fixed windows.
+
+Limits and their values are listed in `docs/DATABASE.md`.
+
+**Reason:** To fill a recipient's hourly allowance, an attacker previously needed about 7 addresses. Now they need roughly 55 different /24 networks (or /48s) in an hour: 5 networks to reach the pressure threshold at 10 each, then 50 more at 3 each. Rotating within one provider block no longer helps. The shared cap remains, because without it a botnet could fill an inbox with thousands of messages an hour. No sender account, cookie or fingerprint is introduced, so anonymous sending is unchanged, and no sender data is stored with messages.
+
+**Trade-offs:** People behind one carrier-grade NAT address, or one /24, share limits; a recipient whose link is shared in one large group on one mobile network may see some genuine senders refused while under pressure. A distributed attacker with many networks (residential proxies, botnets) can still reach the aggregate cap, after which genuine senders are refused until the window moves.
+
+**Considered and not adopted now:**
+
+- **A third-party challenge (Cloudflare Turnstile, hCaptcha) shown only under pressure.** It is the strongest practical defence against a distributed attacker. It adds an external service, a script on the public page, a new data processor to disclose in the privacy notice, a CSP change and a server-side verification call. Recommended as the next step if abuse is observed; the pressure signal above is where it would trigger.
+- **Self-hosted proof of work under pressure.** No third party, but it costs a botnet little and burdens low-end phones.
+- **Accepting messages past the cap into a held queue for the recipient to review.** Turns refusal of genuine senders into extra inbox volume the recipient controls. Needs schema and UI work; revisit with abuse reporting.
+- **Removing the recipient cap.** Rejected: it would let a distributed attacker flood an inbox without bound.
+
+## ADR-018: Scheduled clean-up of rate-limit counters with pg_cron
+
+**Status:** Accepted. Supersedes the opportunistic clean-up in ADR-012. Requires an operator step per environment.
+
+**Decision:** Each counter row records `expires_at`. `private.prune_rate_limit_counters()` deletes expired rows in batches and is scheduled every 15 minutes with pg_cron by running `supabase/ops/schedule-rate-limit-cleanup.sql`. Migrations do not enable extensions or schedule jobs.
+
+**Reason:** pg_cron is a Postgres extension Supabase provides on every plan, so it needs no new service, credential or network path. A random delete inside the submission function ran in a request's transaction, added latency to unlucky visitors and stopped entirely when traffic stopped. Keeping the schedule out of migrations means applying migrations never changes hosted configuration silently. Expired rows are ignored when counting, so a missed run never weakens limits; only storage grows. Alternatives considered: a Vercel Cron route calling a service-role function (adds an HTTP endpoint and a shared secret), a Supabase Edge Function on a schedule (more moving parts for one DELETE) and table partitioning by day (more schema complexity than this volume needs).
+
+## ADR-019: Setting a password without the current one requires a fresh recovery link
+
+**Status:** Accepted. Corrected by the Phase 1 security follow-up (audit finding C5).
+
+**Decision:** The app has exactly one way to set a password without the current one: the reset form, using the recovery grant from ADR-022, within 15 minutes of the recovery link (the JWT `amr` claim's `otp` entry, checked inside `setPasswordWithRecoverySession`). A signed-in session, however it was created, cannot set a password through the app. After a reset the account is signed out everywhere.
+
+The provider enforces the same rule: Supabase Auth's **Secure password change** and **Require current password** settings must be on (`supabase/config.jsonc` enables both locally; `docs/DEPLOYMENT.md` lists them for the hosted project). With them, Supabase refuses `PUT /auth/v1/user` with a new password from a password session that does not supply the current one. `tests/integration/password-change.test.ts` proves this and fails if the settings are off.
+
+**Correction:** The first version of this ADR said the app-level check worked "regardless of the hosted setting". That was wrong. A stolen access token can call Supabase Auth directly and skip every check in the app, so the app check alone protected only the app's own form. The real control is the provider setting; the app check is defence in depth. Session cookies are now HttpOnly (ADR-025), which removes the easiest way to steal a token (script injection), but not every way.
+
+There is no settings-page password change yet; when one is added it must ask for the current password and send it to Supabase.
+
+## ADR-020: Optional forwarding of the visitor's IP to Supabase Auth
+
+**Status:** Accepted, off by default. Requires hosted configuration.
+
+**Decision:** Sign-up, sign-in, password reset and email-link verification go through `src/lib/supabase/auth-gateway.ts`. With `HINTLY_AUTH_FORWARD_CLIENT_IP=true` and an `sb_secret_` key in `SUPABASE_SERVICE_ROLE_KEY`, it sends the visitor's IP in `Sb-Forwarded-For`. The gateway exports only the operations the app performs (sign up, sign in, request reset, verify link, adopt, revoke, set password from a recovery session) and never returns a client, so the secret key cannot reach database queries or `auth.admin` through it (audit finding C6; the first version exposed the whole `auth` namespace, including `auth.admin`).
+
+**Reason:** All Auth calls come from the Next.js server, so Supabase Auth applies its per-IP limits (by default 30 sign-up, sign-in and recovery requests per 5 minutes, and the same for verification) to the server's address, shared by every visitor. A handful of people could lock everyone out of signing in. Supabase honours the header only when "IP address forwarding" is enabled for the project and the request uses a secret key; legacy `service_role` JWT keys are not accepted. Hintly's own database limits apply either way.
+
+## ADR-021: Sign-in throttling that cannot lock the owner out
+
+**Status:** Accepted. Replaces the account limits of the first Phase 1 version (audit finding C2). Migration `20261219010000`.
+
+**Context:** The first version counted every sign-in attempt against the account (30 per 15 minutes) and every failed password (10 per 15 minutes), and capped reset emails at 3 an hour per account, counting refused requests too. Anyone who knew an email address could keep that person out of sign-in and recovery indefinitely, from rotating addresses.
+
+**Decision:**
+
+1. Sign-in is checked against the visitor's address (10 per 15 minutes) and network (100 per 15 minutes). There is no per-account attempts counter.
+2. Failed passwords are counted per account only after Supabase has actually rejected a password. Attempts refused by the throttle never reach Supabase and are not counted, so they cannot renew it.
+3. An account with 10 or more failures in the sliding 15-minute window refuses password sign-in from unknown browsers.
+4. **Known devices.** After a successful sign-in (and after completing a reset or a bound sign-up confirmation) the browser receives a signed, HttpOnly cookie: `{purpose: device, account key, random 128-bit device id, issued, expires in 30 days}`, HMAC-SHA256 with a key derived by HKDF for that purpose. It is reissued with a new device id at every sign-in (rotation). A browser presenting a valid token for the account it is signing in to is judged by its own failure count (5 per 15 minutes) instead of the account's.
+5. A successful sign-in or password reset deletes the account's failure counters.
+6. Password reset has its own limits (5 per hour per address, 20 per network, 5 per account counting only requests allowed through) and ignores sign-in failures, so recovery is always available.
+
+**Stolen-cookie analysis:** the token is not a credential. It never skips the password, the address limit or the network limit, and it only swaps the account's failure counter for a smaller one of its own. A thief who copies it gains at most 5 guesses per 15 minutes per stolen device instead of being blocked by the account throttle; forging one needs the server secret; one for another account is rejected (the account key is inside the signed payload); it expires after 30 days and is replaced at each sign-in. It is HttpOnly, `Secure` and `__Host-` prefixed in production, so injected script or a sibling subdomain cannot read or plant it.
+
+**Residual risk:** an attacker who keeps failing passwords against an address can keep password sign-in throttled for that account on browsers that have never signed in to it. The owner's known browsers keep working, recovery keeps working, and a completed recovery makes that browser known. Throttling unknown browsers is the point of the control, so this is accepted.
+
+**Alternatives considered:** a per-account CAPTCHA after failures (external service, rejected for now, see ADR-017); exponential back-off per account (still lets a stranger lock the owner out); no account throttle at all (leaves only per-address limits against a distributed guesser).
+
+## ADR-022: Email links need a click, and never replace or create a session silently
+
+**Status:** Accepted (audit finding C1).
+
+**Context:** `/auth/confirm` verified the token on GET and signed the browser into whichever account the link belonged to, replacing any existing session. An attacker could send someone the attacker's own confirmation link and have them use the attacker's account unknowingly (login CSRF), and mail scanners that prefetch links could spend tokens.
+
+**Decision:**
+
+1. `/auth/confirm` is a page. GET only renders a button; it has no side effects and is `noindex` and `no-referrer`. Pressing the button posts to a Server Action (`confirmEmailLink`), which Next.js protects with an Origin check.
+2. The token is verified with an in-memory client. Nothing reaches cookies until the action decides.
+3. **Sign-up confirmation** adopts the session only when the browser holds a valid HttpOnly sign-up binding (`{purpose: signup-binding, account key, 24 hours}`, signed) for the confirmed address and no session is present. Otherwise the session is revoked and the visitor is asked to sign in (`/login?confirmed=1`). A different signed-in account is never replaced (`/auth/confirmed?account=other`, which shows the signed-in account's masked address and nothing from the URL).
+4. **Recovery** never signs the browser in. The verified session is sealed (AES-256-GCM, purpose-bound key) into a 15-minute, HttpOnly, SameSite=Strict recovery grant. `/reset-password` names the account (`j***@example.com`). Saving the password signs the account out everywhere, clears the grant and redirects to sign in.
+5. `type=signup` is accepted as the legacy name for `email`. `email_change` links are not accepted: the app has no email change.
+
+**Trade-offs:** confirming on another device now ends at the sign-in page instead of signing that device in. One extra click on every email link.
+
+## ADR-023: Sender-recipient pair limits store only a 24-bit tag
+
+**Status:** Accepted (audit finding C3). Migration `20261219010000`.
+
+**Decision:** The server derives pair keys as `HMAC-SHA256(secret, "pair" ‖ client unit ‖ recipient username)` and the same for the network unit. The database stores only the first 6 hex characters (24 bits) in pair counter names, next to the recipient id. No stored row contains both a sender key and a recipient.
+
+**Reason:** The first version stored the full sender key in pair counters for 48 hours, so anyone reading the database could list every recipient one address had written to. Now a tag is meaningless without the secret, differs for the same sender at each recipient, and collides by design: with 16.7 million values per recipient it identifies nothing outside that recipient's own counters. Linking two recipients' tags to one sender requires the secret and the sender's address.
+
+**Trade-offs:** two senders to the same recipient share a pair counter if their tags collide (about a 0.1% chance among 200 senders in one hour), which can refuse a genuine message early. Daily pair limits keep counters for up to 48 hours; shortening that would remove the daily limit. What remains stored, and for how long, is listed in `docs/DATABASE.md`.
+
+## ADR-024: Expand, then contract, for database function signatures
+
+**Status:** Accepted (audit finding C4).
+
+**Decision:** A migration that changes an RPC signature keeps the old signature as a thin wrapper, executable by `service_role` only and commented `LEGACY`, until no deployment of the previous application serves traffic. The drop lives in `supabase/deferred/` and becomes a migration only then. `tests/integration/permissions.test.ts` checks the wrappers' grants and comments and runs the deferred drop inside a rolled-back transaction.
+
+**Reason:** Vercel keeps the previous deployment serving while a new one builds and during rollbacks. Dropping the old signatures in the same migration would make every message and sign-in fail on the old deployment until the new one is live.
+
+## ADR-025: HttpOnly session cookies
+
+**Status:** Accepted (audit finding C5).
+
+**Decision:** Supabase session cookies are set with `HttpOnly`, `SameSite=Lax`, `Path=/` and, in production, `Secure`. Hintly has no browser Supabase client: every Supabase call runs on the server, so no script needs to read the session.
+
+**Reason:** `@supabase/ssr` defaults to cookies readable by script, so any script injection would hand over the access and refresh tokens. HttpOnly removes that path. Tested: the end-to-end suite asserts every `sb-` and Hintly cookie is HttpOnly, and sign-in, refresh in the proxy, sign-out and all flows pass with it.
+
+**Trade-off:** adding a browser Supabase client later (for example Realtime) would require revisiting this.
+
+## ADR-026: Dark-first interface, CSS motion and React view transitions
+
+**Status:** Proposed (UI refinement, awaiting review).
+
+**Decision:** Hintly ships one dark appearance: warm graphite surfaces (`paper` #121110, `raised` #1a1917, `sunk` #0d0c0b) with one amber accent (`mark` #f1b241, the brand amber; see ADR-027), defined as tokens in `src/app/globals.css`. Amber is reserved for the single key action on a page, unread state and focus. Motion uses CSS keyframes and transitions on `transform` and `opacity` only, plus React 19.3's `<ViewTransition>` for page changes (in `PageShell`, through `components/page-transition.tsx`, about 280 ms) and the inbox row to message morph (300 ms). React owns navigation: page content never fades on its own, it only settles into place (`.settle`, transform only), so fades never stack and the hero headline is visible from the first paint. `.enter` (fade and rise) is reserved for things that appear because of an action. No animation library is added and no configuration is needed: `experimental.viewTransition` was removed in Next.js 16.3.
+
+**Reason:** Amber continues the existing yellow brand mark. It reads at 10.1:1 on `paper`, and its button label at 9.7:1. Control edges (`edge`) meet the 3:1 non-text contrast minimum. CSS and the built-in View Transitions API cover every requested interaction without client JavaScript or a dependency. Browsers without the API swap pages instantly, as before. `prefers-reduced-motion: reduce` is a second tier, not an off switch: spatial movement (rising, settling, scaling, sliding, morphing) is removed by redefining the keyframes, page and message transitions become short opacity fades, press feedback becomes a brief dim, and loading stays visible (static placeholders, a pulsing spinner). No content waits on an animation to become visible or usable.
+
+**Mobile budget:** transform and opacity only; no blur, filters or layout animation; no endless decorative motion (the empty-inbox pulse runs three times); placeholders pulse as one layer per group; input focus changes instantly rather than repainting a shadow each frame; the unread badge bumps through the Web Animations API only when the count rises, with no React re-render.
+
+**Constraints kept:** `loading.tsx` streams with HTTP 200, so it is scoped to the inbox list (route group `inbox/(list)`) and settings. It is never above `/inbox/[id]` or `/u/[username]`, whose 404s must stay real 404s. Transitions are client-side only and never change caching or authentication.
+
+**Trade-offs:** there is no light theme. Adding one later means a second token set and a `prefers-color-scheme` branch. View transitions do not run on browser Back/Forward (a React design choice) and are not yet available in every browser.
+
+## ADR-027: One logo geometry, drawn inline and generated into icons
+
+**Status:** Proposed (brand implementation, awaiting review).
+
+**Decision:** The supplied brand image is the source of the identity: two offset capsules crossed by an amber bar, beside the HINTLY wordmark (cream `#EFEBE4`, amber `#F1B241`, ink `#121210`, tile `#0A0A0A`). Its shapes were traced once into `src/components/brand/logo-geometry.json`, which is the only copy of the logo. The `Logo` component (`components/brand/logo.tsx`, server-compatible, no client JavaScript) draws the lockup or the symbol inline from that file. Capsules and lettering use `currentColor`, so one component serves dark and light surfaces, and the bar uses `--color-mark` (or `currentColor` in the `mono` tone). The gap around the bar is a real SVG mask cut-out, not a painted background. `--color-mark` becomes the brand amber `#f1b241` (10.1:1 on `paper`; on-mark text 9.7:1).
+
+Every file asset is generated from the same JSON by `scripts/brand/generate-assets.mjs`, run by hand and never during the build: `src/app/favicon.ico` (16, 32 and 48 px), `src/app/icon.svg`, `src/app/apple-icon.png` (180 px), `public/icons/icon-{192,512}.png`, `public/icons/maskable-{192,512}.png` (the symbol inside the 80% safe zone), and the standalone SVGs in `public/brand/` (lockup in brand, light, mono and mono-dark versions, and the symbol for dark and light). Next.js links the `src/app` icons itself. `src/app/manifest.ts` serves `/manifest.webmanifest` (standalone, `start_url` `/inbox`, colours matching `paper`).
+
+**Reason:** a single geometry keeps the header, footer, not-found pages, favicon and install icons identical and prevents logo files from being copied into components. Inline SVG costs no request, is crisp at any size and inherits colour. The script uses `sharp`, which Next.js already installs for image optimisation, so no dependency is added; if a future Next.js drops it, the script fails loudly and the committed assets stay valid.
+
+**Trade-offs:** the wordmark is traced outlines, not a font, so changing the lettering means re-tracing. The generated PNGs and ICO are committed build inputs and must be regenerated, not hand-edited, after any change to the geometry. `/manifest.webmanifest` is excluded from the session-refreshing proxy, like other static files; it carries no user data.

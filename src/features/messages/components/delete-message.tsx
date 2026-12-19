@@ -20,7 +20,7 @@ export function DeleteMessage({ id }: { id: string }) {
   }
 
   return (
-    <form action={deleteMessage} className="flex flex-wrap items-center gap-3">
+    <form action={deleteMessage} className="enter flex flex-wrap items-center gap-3">
       <input type="hidden" name="id" value={id} />
       <p className="w-full text-[0.95rem] sm:w-auto">Delete this message permanently?</p>
       <SubmitButton variant="danger" pendingLabel="Deleting...">

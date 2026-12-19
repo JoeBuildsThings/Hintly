@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 
@@ -65,6 +65,60 @@ export function uniqueUsername(): string {
 /** A fresh rate-limit key, so tests do not share buckets. */
 export function clientKey(): string {
   return randomBytes(32).toString("hex");
+}
+
+/** Fresh sender keys: a new address on a new network. */
+export function senderKeys(): { client: string; network: string } {
+  return { client: clientKey(), network: clientKey() };
+}
+
+export type SubmitResult = {
+  data: string | null;
+  error: { code?: string; message?: string } | null;
+};
+
+/**
+ * Pair keys as the server derives them (client-key.ts): keyed, per recipient,
+ * stable for one sender unit and one recipient.
+ */
+export function pairKeysFor(
+  keys: { client: string; network: string },
+  username: string,
+): { pair: string; networkPair: string } {
+  const recipient = username.trim().toLowerCase();
+  const mac = (purpose: string, value: string) =>
+    createHmac("sha256", "integration-test-secret")
+      .update(`${purpose}\u0000${value}`)
+      .digest("hex");
+  return {
+    pair: mac("pair", `${keys.client}\u0000${recipient}`),
+    networkPair: mac("network-pair", `${keys.network}\u0000${recipient}`),
+  };
+}
+
+/** Calls submit_anonymous_message as the server does. */
+export async function submit(
+  username: string,
+  body: string,
+  keys: { client: string; network: string } = senderKeys(),
+): Promise<SubmitResult> {
+  const pair = pairKeysFor(keys, username);
+  const { data, error } = await serviceClient().rpc("submit_anonymous_message", {
+    p_username: username,
+    p_body: body,
+    p_client_key: keys.client,
+    p_network_key: keys.network,
+    p_pair_key: pair.pair,
+    p_network_pair_key: pair.networkPair,
+  });
+  return { data, error };
+}
+
+/** A confirmed user with a profile, ready to receive messages. */
+export async function createRecipient(): Promise<TestUser & { username: string }> {
+  const user = await createSignedInUser();
+  const username = await createProfileFor(user);
+  return { ...user, username };
 }
 
 export async function createProfileFor(

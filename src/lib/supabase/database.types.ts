@@ -89,7 +89,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      check_auth_rate_limit: { Args: { p_action: string; p_client_key: string }; Returns: boolean };
+      check_auth_rate_limit:
+        | { Args: { p_action: string; p_client_key: string }; Returns: boolean }
+        | {
+            Args: {
+              p_account_key: string;
+              p_action: string;
+              p_client_key: string;
+              p_device_key?: string;
+              p_network_key: string;
+            };
+            Returns: boolean;
+          };
       get_public_profile: {
         Args: { p_username: string };
         Returns: {
@@ -98,10 +109,24 @@ export type Database = {
           username: string;
         }[];
       };
-      submit_anonymous_message: {
-        Args: { p_body: string; p_client_key: string; p_username: string };
-        Returns: string;
+      record_failed_sign_in: {
+        Args: { p_account_key: string; p_device_key?: string };
+        Returns: undefined;
       };
+      record_successful_sign_in: { Args: { p_account_key: string }; Returns: undefined };
+      submit_anonymous_message:
+        | { Args: { p_body: string; p_client_key: string; p_username: string }; Returns: string }
+        | {
+            Args: {
+              p_body: string;
+              p_client_key: string;
+              p_network_key: string;
+              p_network_pair_key: string;
+              p_pair_key: string;
+              p_username: string;
+            };
+            Returns: string;
+          };
     };
     Enums: {
       [_ in never]: never;

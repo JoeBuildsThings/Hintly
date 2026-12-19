@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition, type CSSProperties } from "react";
 
+import { LinkPending } from "@/components/link-pending";
 import { AppHeader, PageShell } from "@/components/site-header";
-import { Notice, PageTitle, buttonStyles } from "@/components/ui";
+import { Callout, Notice, PageTitle, SectionHeading, buttonStyles, cx } from "@/components/ui";
 import { countUnreadMessages, listInboxMessages } from "@/features/messages/queries";
 import { inboxCursorSchema } from "@/features/messages/schemas";
 import { CopyLink } from "@/features/profiles/components/copy-link";
@@ -28,12 +30,14 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
 
   return (
     <>
-      <AppHeader unreadCount={unread} />
+      <AppHeader unreadCount={unread} current="inbox" />
       <PageShell>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <PageTitle>Inbox</PageTitle>
           {isFirstPage ? (
-            <p className="text-muted">{unread === 0 ? "No unread messages" : `${unread} unread`}</p>
+            <p className="text-muted tabular-nums">
+              {unread === 0 ? "No unread messages" : `${unread} unread`}
+            </p>
           ) : null}
         </div>
 
@@ -45,13 +49,13 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           ) : null}
           {params.deleted === "1" ? <Notice tone="info">Message deleted.</Notice> : null}
           {!profile.acceptingMessages ? (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-l-4 border-mark py-1 pl-4">
+            <Callout className="flex flex-wrap items-center justify-between gap-4">
               <p className="max-w-[46ch]">
                 <span className="font-bold">Your inbox is paused.</span> New messages are turned
                 away until you resume.
               </p>
               <PauseToggle accepting={false} />
-            </div>
+            </Callout>
           ) : null}
         </div>
 
@@ -65,10 +69,17 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         ) : null}
 
         {messages.length === 0 && isFirstPage ? (
-          <div className="mt-12 max-w-[48ch]">
-            <h2 className="font-display text-[1.5rem] font-bold tracking-[-0.02em]">
-              Nothing here yet
-            </h2>
+          <div className="settle mt-12 max-w-[48ch]" style={{ "--i": 2 } as CSSProperties}>
+            <p className="flex items-center gap-3 text-[0.95rem] text-muted">
+              {/* Three slow pulses, then still: noticeable, but no endless motion on an
+                  idle page. Static under reduced motion. */}
+              <span aria-hidden="true" className="relative flex size-2.5">
+                <span className="absolute inset-0 animate-[ripple_2.4s_var(--ease-out-soft)_3] rounded-full bg-mark" />
+                <span className="relative size-2.5 rounded-full bg-mark" />
+              </span>
+              {profile.acceptingMessages ? "Waiting for your first message" : "Paused"}
+            </p>
+            <SectionHeading className="mt-4">Nothing here yet</SectionHeading>
             <p className="mt-2 text-muted">
               Post your link anywhere people can find it: your bio, a story, a group chat. New
               messages appear here, and only you can read them.
@@ -76,36 +87,46 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           </div>
         ) : (
           <ol aria-label="Messages" className="mt-4 divide-y divide-line">
-            {messages.map((message) => {
+            {messages.map((message, index) => {
               const unreadMessage = message.readAt === null;
               return (
-                <li key={message.id}>
+                <li key={message.id} className="settle" style={{ "--i": index } as CSSProperties}>
                   <Link
                     href={`/inbox/${message.id}`}
-                    className="group relative block py-5 pl-5 hover:bg-line/25"
+                    className="group relative block py-5 pr-2 pl-5 transition-colors duration-(--duration-quick) hover:bg-raised"
                   >
+                    {/* Unread: an amber rule that draws in, plus bold text. */}
                     <span
                       aria-hidden="true"
-                      className={
+                      className={cx(
+                        "absolute top-5 bottom-5 left-0 w-1.5 origin-top rounded-full",
                         unreadMessage
-                          ? "absolute top-5 bottom-5 left-0 w-1.5 rounded-full bg-mark"
-                          : "absolute top-5 bottom-5 left-0 w-1.5 rounded-full bg-transparent"
-                      }
+                          ? "animate-grow-y bg-mark [animation-delay:calc(min(var(--i),8)*60ms+160ms)]"
+                          : "bg-transparent",
+                      )}
                     />
                     <span className="sr-only">
                       {unreadMessage ? "Unread message: " : "Message: "}
                     </span>
-                    <span
-                      className={`line-clamp-3 text-[1.08rem] whitespace-pre-line text-pretty ${unreadMessage ? "font-bold" : ""}`}
-                    >
-                      {message.body}
-                    </span>
+                    {/* Shares a name with the message page body, so opening a
+                        message expands the row into it, and Back collapses it. */}
+                    <ViewTransition name={`msg-${message.id}`} share="message-morph" default="none">
+                      <span
+                        className={cx(
+                          "line-clamp-3 text-[1.08rem] whitespace-pre-line text-pretty break-words",
+                          unreadMessage && "font-bold",
+                        )}
+                      >
+                        {message.body}
+                      </span>
+                    </ViewTransition>
                     <time
                       dateTime={message.createdAt}
                       className="mt-2 block text-[0.9rem] text-muted"
                     >
                       {relativeTime(message.createdAt)}
                     </time>
+                    <LinkPending />
                   </Link>
                 </li>
               );

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
-import { buttonStyles, cx } from "./ui";
+import { Spinner, buttonStyles, cx } from "./ui";
 
 export function SubmitButton({
   children,
@@ -24,7 +24,14 @@ export function SubmitButton({
       aria-disabled={pending}
       className={cx(buttonStyles[variant], className)}
     >
-      {pending ? pendingLabel : children}
+      {pending ? (
+        <>
+          <Spinner className="text-[0.9em]" />
+          {pendingLabel}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

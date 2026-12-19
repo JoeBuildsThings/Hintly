@@ -21,8 +21,21 @@ import {
  * keep working; code that needs one calls {@link requireServerEnv}.
  */
 export const serverEnvSchema = z.object({
-  /** Used only to call submit_anonymous_message and check_auth_rate_limit. */
+  /**
+   * Server-only secret key. Used to call the narrowly scoped database functions
+   * (see lib/supabase/admin.ts) and, optionally, for Auth IP forwarding.
+   */
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  /**
+   * Forward the visitor's IP to Supabase Auth (requires an `sb_secret_` key
+   * and "IP address forwarding" enabled in the Supabase project).
+   */
+  HINTLY_AUTH_FORWARD_CLIENT_IP: z
+    .preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.enum(["true", "false"], { error: 'must be "true" or "false"' }).optional(),
+    )
+    .transform((value) => value === "true"),
   /** HMAC key for rate-limit client keys. */
   HINTLY_RATE_LIMIT_SECRET: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),

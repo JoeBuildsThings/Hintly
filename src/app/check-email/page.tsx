@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Lede, PageTitle } from "@/components/ui";
+import { Lede, PageTitle, TextLink } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Check your email" };
 
@@ -19,14 +18,8 @@ export default function CheckEmailPage() {
           </Lede>
           <p className="mt-6 text-[0.95rem] text-muted">
             Nothing arrived after a few minutes? Check your spam folder, or{" "}
-            <Link href="/signup" className="font-bold text-ink hover:underline">
-              try again
-            </Link>
-            . Already confirmed?{" "}
-            <Link href="/login" className="font-bold text-ink hover:underline">
-              Sign in
-            </Link>
-            .
+            <TextLink href="/signup">try again</TextLink>. Already confirmed?{" "}
+            <TextLink href="/login">Sign in</TextLink>.
           </p>
         </div>
       </PageShell>

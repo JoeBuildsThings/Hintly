@@ -17,16 +17,17 @@ const atkinson = Atkinson_Hyperlegible({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Hintly",
   title: { default: "Hintly", template: "%s | Hintly" },
   description:
     "Share a link and receive anonymous messages. Recipients never see who sent a message.",
+  appleWebApp: { title: "Hintly", statusBarStyle: "black" },
 };
 
+// Dark is Hintly's only theme; keep in step with --color-paper in globals.css.
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#11132a" },
-  ],
+  themeColor: "#121110",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-mark focus:px-4 focus:py-2 focus:font-bold focus:text-on-mark"
         >
           Skip to content
         </a>

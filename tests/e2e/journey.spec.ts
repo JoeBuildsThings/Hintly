@@ -1,44 +1,6 @@
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
-
-type MailpitSearch = { messages?: Array<{ ID: string }> };
-type MailpitMessage = { HTML: string };
-
-/** Reads the newest email sent to `address` from the local Mailpit inbox. */
-async function emailLinkFor(address: string): Promise<string> {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const search = (await (
-      await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`)
-    ).json()) as MailpitSearch;
-    const id = search.messages?.[0]?.ID;
-    if (id) {
-      const message = (await (
-        await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)
-      ).json()) as MailpitMessage;
-      const href = /href="([^"]+)"/.exec(message.HTML)?.[1];
-      if (href) {
-        return href.replaceAll("&amp;", "&");
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`No email arrived for ${address}`);
-}
-
-async function signUpAndOnboard(page: Page, email: string, username: string, password: string) {
-  await page.goto("/signup");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/check-email$/);
-
-  await page.goto(await emailLinkFor(email));
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByLabel("Username").fill(username);
-  await page.getByRole("button", { name: "Create my link" }).click();
-  await expect(page).toHaveURL(/\/inbox\?welcome=1$/);
-}
+import { signUpAndOnboard } from "./helpers";
 
 test("recipient receives, reads and deletes an anonymous message, and can pause", async ({
   page,
@@ -99,9 +61,12 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page).toHaveURL(/\/inbox\?deleted=1$/);
   await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
-  // Streamed responses keep HTTP 200 in browsers, so check what renders.
-  await page.goto(messageUrl);
-  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+  // A deleted message is a real 404 inside the signed-in app.
+  const deleted = await page.goto(messageUrl);
+  expect(deleted?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "This message is not in your inbox" }),
+  ).toBeVisible();
   await expect(page.getByText(body)).toHaveCount(0);
 
   await visitorContext.close();
@@ -131,8 +96,11 @@ test("another recipient cannot open someone else's message", async ({ page, brow
   const otherContext = await browser.newContext();
   const otherPage = await otherContext.newPage();
   await signUpAndOnboard(otherPage, other.email, other.username, password);
-  await otherPage.goto(messageUrl);
-  await expect(otherPage.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+  const response = await otherPage.goto(messageUrl);
+  expect(response?.status()).toBe(404);
+  await expect(
+    otherPage.getByRole("heading", { name: "This message is not in your inbox" }),
+  ).toBeVisible();
   await expect(otherPage.getByText("for the owner only")).toHaveCount(0);
   await otherContext.close();
 });

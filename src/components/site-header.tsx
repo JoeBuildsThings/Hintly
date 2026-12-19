@@ -1,19 +1,39 @@
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 
 import { signOut } from "@/features/auth/actions";
 
-import { buttonStyles } from "./ui";
+import { Logo } from "./brand/logo";
+import { MobileMenu } from "./mobile-menu";
+import { PageTransition } from "./page-transition";
+import { UnreadBadge } from "./unread-badge";
+import { buttonStyles, compactButton, cx } from "./ui";
 
+/*
+ * Pinned during page transitions (see globals.css), so the content moves
+ * and the header stays put as the user's anchor.
+ */
+const headerAnchor = { viewTransitionName: "site-header" } as CSSProperties;
+
+const headerFrame =
+  "mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-5 sm:px-8";
+
+/** The brand lockup, linking home. Size it by height; the width follows. */
 function Wordmark() {
   return (
     <Link
       href="/"
-      className="font-display text-[1.45rem] font-extrabold tracking-[-0.04em] lowercase"
+      aria-label="Hintly home"
+      className="-m-1.5 rounded-md p-1.5 text-ink transition-opacity duration-(--duration-quick) hover:opacity-80"
     >
-      hintly
+      <Logo className="h-[22px] w-auto sm:h-6" />
     </Link>
   );
 }
+
+/** Header link: an amber underline marks the current page and follows hover. */
+export const navLink =
+  "font-bold underline decoration-transparent decoration-2 underline-offset-[8px] transition-[text-decoration-color,color] duration-(--duration-base) hover:decoration-edge aria-[current=page]:decoration-mark";
 
 /** Header for visitors and auth pages. */
 export function PublicHeader({
@@ -25,14 +45,18 @@ export function PublicHeader({
   quietCta?: boolean;
 }) {
   return (
-    <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-5 py-5 sm:px-8">
+    <header style={headerAnchor} className={headerFrame}>
       <Wordmark />
       {showAuthLinks ? (
-        <nav aria-label="Account" className="flex items-center gap-5 text-[0.98rem]">
-          <Link href="/login" className="font-bold hover:underline">
+        <nav aria-label="Account" className="flex items-center gap-4 text-[0.96rem] sm:gap-6">
+          {/* Below 360px only the sign-up button fits; sign-up and the home page both link to sign-in. */}
+          <Link href="/login" className={cx(navLink, "hidden min-[360px]:inline")}>
             Sign in
           </Link>
-          <Link href="/signup" className={quietCta ? buttonStyles.quiet : buttonStyles.primary}>
+          <Link
+            href="/signup"
+            className={cx(quietCta ? buttonStyles.quiet : buttonStyles.primary, compactButton)}
+          >
             Create your link
           </Link>
         </nav>
@@ -41,49 +65,90 @@ export function PublicHeader({
   );
 }
 
-/** Header for signed-in recipients. */
-export function AppHeader({ unreadCount }: { unreadCount?: number }) {
+/** Header for signed-in recipients. Inline links from 640px, a menu below. */
+export function AppHeader({
+  unreadCount,
+  current,
+}: {
+  unreadCount?: number;
+  /** The section being shown, marked for sighted and screen-reader users. */
+  current?: "inbox" | "settings";
+}) {
+  const links: Array<{ href: string; key: "inbox" | "settings"; label: ReactNode }> = [
+    {
+      href: "/inbox",
+      key: "inbox",
+      label: (
+        <>
+          {/* The underline sits on the word, not under the badge. */}
+          <span className="underline decoration-transparent decoration-2 underline-offset-[8px] transition-[text-decoration-color] duration-(--duration-base) group-hover:decoration-edge group-aria-[current=page]:decoration-mark">
+            Inbox
+          </span>
+          {unreadCount ? <UnreadBadge count={unreadCount} /> : null}
+        </>
+      ),
+    },
+    { href: "/settings", key: "settings", label: "Settings" },
+  ];
+
   return (
-    <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8">
+    // z-30: the menu panel must paint above the animated <main>, even if the
+    // view-transition name makes the header its own stacking context.
+    <header style={headerAnchor} className={cx(headerFrame, "relative z-30")}>
       <Wordmark />
-      <nav aria-label="Main" className="flex items-center gap-5 text-[0.98rem] font-bold">
-        <Link href="/inbox" className="hover:underline">
-          Inbox
-          {unreadCount ? (
-            <span className="ml-1.5 rounded-full bg-mark px-2 py-0.5 text-[0.82rem] text-on-mark">
-              <span className="sr-only">, </span>
-              {unreadCount}
-              <span className="sr-only"> unread</span>
-            </span>
-          ) : null}
-        </Link>
-        <Link href="/settings" className="hover:underline">
-          Settings
-        </Link>
+
+      <nav aria-label="Main" className="hidden items-center gap-6 text-[0.96rem] sm:flex">
+        {links.map((link) => (
+          <Link
+            key={link.key}
+            href={link.href}
+            aria-current={current === link.key ? "page" : undefined}
+            className={link.key === "inbox" ? "group inline-flex items-center font-bold" : navLink}
+          >
+            {link.label}
+          </Link>
+        ))}
         <form action={signOut}>
-          <button type="submit" className="font-bold text-muted hover:text-ink hover:underline">
+          <button type="submit" className={cx(navLink, "cursor-pointer text-muted hover:text-ink")}>
             Sign out
           </button>
         </form>
       </nav>
+
+      <MobileMenu unreadCount={unreadCount ?? 0} current={current} />
     </header>
   );
 }
 
-export function PageShell({ children }: { children: React.ReactNode }) {
+export function PageShell({
+  children,
+  placeholder = false,
+}: {
+  children: ReactNode;
+  /** Set by loading.tsx: the skeleton fades in and out without moving. */
+  placeholder?: boolean;
+}) {
   return (
-    <main id="main" className="mx-auto w-full max-w-3xl px-5 pt-6 pb-24 sm:px-8 sm:pt-10">
-      {children}
-    </main>
+    <PageTransition variant={placeholder ? "placeholder" : "page"}>
+      <main id="main" className="mx-auto w-full max-w-3xl px-5 pt-4 pb-24 sm:px-8 sm:pt-10">
+        {children}
+      </main>
+    </PageTransition>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto w-full max-w-3xl px-5 pb-10 text-[0.9rem] text-muted sm:px-8">
-      <Link href="/privacy" className="hover:text-ink hover:underline">
-        How anonymity works on Hintly
-      </Link>
+    <footer className="mx-auto w-full max-w-3xl px-5 pb-12 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 text-[0.9rem] text-muted">
+        <p className="flex items-center gap-3">
+          <Logo variant="symbol" className="h-5 w-auto text-ink" />
+          Anonymous to the person you write to.
+        </p>
+        <Link href="/privacy" className={cx(navLink, "font-normal text-muted hover:text-ink")}>
+          How anonymity works
+        </Link>
+      </div>
     </footer>
   );
 }

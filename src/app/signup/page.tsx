@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Lede, PageTitle } from "@/components/ui";
+import { Lede, PageTitle, TextLink } from "@/components/ui";
 import { SignUpForm } from "@/features/auth/components/auth-forms";
 
 export const metadata: Metadata = { title: "Create your link" };
@@ -17,10 +16,7 @@ export default function SignUpPage() {
           <Lede>You need an account to receive messages. People who write to you do not.</Lede>
           <SignUpForm />
           <p className="mt-8 text-[0.95rem] text-muted">
-            Already have an account?{" "}
-            <Link href="/login" className="font-bold text-ink hover:underline">
-              Sign in
-            </Link>
+            Already have an account? <TextLink href="/login">Sign in</TextLink>
           </p>
         </div>
       </PageShell>

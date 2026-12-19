@@ -5,7 +5,7 @@ import { useActionState } from "react";
 
 import { Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { Notice } from "@/components/ui";
+import { Notice, cx, mutedLinkStyles } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 import { requestPasswordReset, signIn, signUp, updatePassword } from "../actions";
@@ -67,10 +67,7 @@ export function SignInForm({ next }: { next?: string }) {
       />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <SubmitButton pendingLabel="Signing in...">Sign in</SubmitButton>
-        <Link
-          href="/forgot-password"
-          className="text-[0.95rem] text-muted hover:text-ink hover:underline"
-        >
+        <Link href="/forgot-password" className={cx("text-[0.95rem]", mutedLinkStyles)}>
           Forgot your password?
         </Link>
       </div>

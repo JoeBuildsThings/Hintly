@@ -24,8 +24,27 @@ describe("server environment", () => {
 
   it("treats empty values as unset", () => {
     expect(
-      parseServerEnv({ SUPABASE_SERVICE_ROLE_KEY: "", HINTLY_RATE_LIMIT_SECRET: " " }),
-    ).toEqual({ SUPABASE_SERVICE_ROLE_KEY: undefined, HINTLY_RATE_LIMIT_SECRET: undefined });
+      parseServerEnv({
+        SUPABASE_SERVICE_ROLE_KEY: "",
+        HINTLY_RATE_LIMIT_SECRET: " ",
+        HINTLY_AUTH_FORWARD_CLIENT_IP: "",
+      }),
+    ).toEqual({
+      SUPABASE_SERVICE_ROLE_KEY: undefined,
+      HINTLY_RATE_LIMIT_SECRET: undefined,
+      HINTLY_AUTH_FORWARD_CLIENT_IP: false,
+    });
+  });
+
+  it("accepts only true or false for Auth IP forwarding", () => {
+    expect(
+      parseServerEnv({ HINTLY_AUTH_FORWARD_CLIENT_IP: "true" }).HINTLY_AUTH_FORWARD_CLIENT_IP,
+    ).toBe(true);
+    expect(
+      parseServerEnv({ HINTLY_AUTH_FORWARD_CLIENT_IP: "false" }).HINTLY_AUTH_FORWARD_CLIENT_IP,
+    ).toBe(false);
+    const error = captureError(() => parseServerEnv({ HINTLY_AUTH_FORWARD_CLIENT_IP: "yes" }));
+    expect(error.issues).toEqual(['HINTLY_AUTH_FORWARD_CLIENT_IP: must be "true" or "false"']);
   });
 
   it("requires a rate-limit secret of at least 32 characters", () => {

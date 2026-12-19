@@ -1,5 +1,7 @@
-import { messageBodySchema } from "./schemas";
 import { usernameSchema } from "@/features/profiles/schemas";
+import type { RecipientPairKeys, SenderKeys } from "@/lib/security/client-key";
+
+import { messageBodySchema } from "./schemas";
 
 export type SubmissionStatus = "sent" | "invalid" | "not_found" | "paused" | "rate_limited";
 
@@ -7,6 +9,9 @@ export type SubmitMessageRpc = (args: {
   p_username: string;
   p_body: string;
   p_client_key: string;
+  p_network_key: string;
+  p_pair_key: string;
+  p_network_pair_key: string;
 }) => Promise<{ data: string | null; error: { code?: string } | null }>;
 
 export type SubmitOutcome =
@@ -24,7 +29,7 @@ export const SUBMISSION_MESSAGES = {
   invalid: "Write a message between 1 and 2000 characters.",
   not_found: "This link is not active.",
   paused: "This inbox is paused and is not accepting messages right now.",
-  rate_limited: "Too many messages from your connection. Please wait a few minutes and try again.",
+  rate_limited: "Too many messages are being sent right now. Please wait a while and try again.",
   unavailable: "Your message could not be sent. Please try again later.",
 } as const;
 
@@ -37,7 +42,11 @@ export const SUBMISSION_MESSAGES = {
  */
 export async function submitAnonymousMessage(
   input: { username: string; body: string },
-  deps: { clientKey: string; rpc: SubmitMessageRpc },
+  deps: {
+    /** Keys for the validated, normalised recipient username. */
+    keysFor: (username: string) => Promise<SenderKeys & RecipientPairKeys>;
+    rpc: SubmitMessageRpc;
+  },
 ): Promise<SubmitOutcome> {
   const username = usernameSchema.safeParse(input.username);
   if (!username.success) {
@@ -54,10 +63,14 @@ export async function submitAnonymousMessage(
     };
   }
 
+  const keys = await deps.keysFor(username.data);
   const { data, error } = await deps.rpc({
     p_username: username.data,
     p_body: body.data,
-    p_client_key: deps.clientKey,
+    p_client_key: keys.clientKey,
+    p_network_key: keys.networkKey,
+    p_pair_key: keys.pairKey,
+    p_network_pair_key: keys.networkPairKey,
   });
 
   if (error || data === null || !KNOWN_STATUSES.has(data)) {

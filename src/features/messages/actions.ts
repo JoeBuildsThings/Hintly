@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireUser } from "@/features/auth/session";
 import { type FormState, readText } from "@/lib/forms";
-import { currentClientKey } from "@/lib/security/request-key";
+import { currentSubmissionKeys } from "@/lib/security/request-key";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -29,7 +29,7 @@ export async function sendAnonymousMessage(
   const outcome = await submitAnonymousMessage(
     { username: readText(formData, "username"), body },
     {
-      clientKey: await currentClientKey(),
+      keysFor: currentSubmissionKeys,
       rpc: async (args) => admin.rpc("submit_anonymous_message", args),
     },
   );

@@ -21,7 +21,9 @@ const sections: Array<{ title: string; body: string[] }> = [
   {
     title: "What Hintly processes to prevent abuse",
     body: [
-      "To limit spam, Hintly counts how many messages and sign-in attempts come from each connection. It does this with a one-way keyed hash of your IP address, never the address itself. Each count is only used for up to an hour, and old counts are deleted periodically.",
+      "To limit spam and protect accounts, Hintly counts requests using one-way keyed hashes, never the original values. Messages are counted by a hash of your IP address (for IPv6, of its /64 block), a hash of the wider network it belongs to, and a short tag derived from your address and the recipient, which on its own cannot identify you. Sign-in, sign-up and password reset requests are also counted by a hash of the email address entered.",
+      "After you sign in, your browser keeps a signed cookie holding a random device identifier for up to 30 days. It lets Hintly count failed sign-ins on that browser separately, so someone guessing your password cannot lock you out. It is not used for anything else.",
+      "Each count expires after at most 48 hours (most after two hours) and is no longer used once expired. Expired counts are deleted by a periodic cleanup job.",
       "Our hosting and database providers may keep standard request logs, such as IP addresses and timestamps, for their own security and operations. Hintly cannot guarantee that no technical data exists anywhere.",
     ],
   },
