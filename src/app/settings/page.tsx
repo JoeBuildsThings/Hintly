@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AppHeader, PageShell } from "@/components/site-header";
+import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 import { PageTitle } from "@/components/ui";
 import { countUnreadMessages } from "@/features/messages/queries";
 import { CopyLink } from "@/features/profiles/components/copy-link";
@@ -82,6 +82,7 @@ export default async function SettingsPage() {
           </Section>
         </div>
       </PageShell>
+      <SiteFooter />
     </>
   );
 }

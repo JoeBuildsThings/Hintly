@@ -5,6 +5,7 @@ import {
   encodeInboxCursor,
   parseInboxCursor,
 } from "@/features/messages/inbox-cursor";
+import type { InboxFilter } from "@/features/messages/inbox-filter";
 import { INBOX_PAGE_SIZE, fetchInboxPage } from "@/features/messages/inbox-page";
 
 import { type TestDatabase, testDatabase } from "./db";
@@ -45,12 +46,14 @@ afterAll(async () => {
   await db.end();
 });
 
-async function readAllPages(): Promise<{ ids: string[]; pages: number }> {
+async function readAllPages(
+  filter: InboxFilter = "all",
+): Promise<{ ids: string[]; pages: number }> {
   const ids: string[] = [];
   let cursor: InboxCursor | null = null;
   let pages = 0;
   do {
-    const page = await fetchInboxPage(recipient.client, recipient.id, cursor);
+    const page = await fetchInboxPage(recipient.client, recipient.id, cursor, filter);
     pages += 1;
     ids.push(...page.messages.map((message) => message.id));
     // Round-trip the cursor through the URL form the inbox links use.
@@ -104,5 +107,29 @@ describe("inbox pagination", () => {
     expect(indexes.map((row) => row.indexdef)).toContainEqual(
       expect.stringMatching(/\(recipient_id, created_at DESC, id DESC\)$/),
     );
+  });
+
+  it("lists only unread messages, across pages, when filtered", async () => {
+    // Mark every third tied message read so read rows sit inside every page.
+    await db`
+      update public.messages set read_at = now()
+      where id in (
+        select id from (
+          select id, row_number() over (order by id) as n
+          from public.messages where recipient_id = ${recipient.id} and body like 'tied %'
+        ) numbered
+        where n % 3 = 0
+      )`;
+    const unread = await db<{ id: string }[]>`
+      select id from public.messages
+      where recipient_id = ${recipient.id} and read_at is null
+      order by created_at desc, id desc`;
+
+    const { ids, pages } = await readAllPages("unread");
+
+    expect(unread.length).toBeLessThan(TIED + OLDER);
+    expect(ids).toEqual(unread.map((row) => row.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(pages).toBe(Math.ceil(unread.length / INBOX_PAGE_SIZE));
   });
 });

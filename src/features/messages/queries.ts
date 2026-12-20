@@ -3,14 +3,16 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { InboxCursor } from "./inbox-cursor";
+import type { InboxFilter } from "./inbox-filter";
 import { type InboxMessage, type InboxPage, fetchInboxPage, toInboxMessage } from "./inbox-page";
 
 /** Newest-first page of the signed-in recipient's messages (see fetchInboxPage). */
 export async function listInboxMessages(
   recipientId: string,
   cursor?: InboxCursor | null,
+  filter: InboxFilter = "all",
 ): Promise<InboxPage> {
-  return fetchInboxPage(await createSupabaseServerClient(), recipientId, cursor);
+  return fetchInboxPage(await createSupabaseServerClient(), recipientId, cursor, filter);
 }
 
 export async function countUnreadMessages(recipientId: string): Promise<number> {

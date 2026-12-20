@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
 
-import { AppHeader, PageShell } from "@/components/site-header";
+import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 import { cx, mutedLinkStyles } from "@/components/ui";
 import { DeleteMessage } from "@/features/messages/components/delete-message";
 import { MarkRead } from "@/features/messages/components/mark-read";
@@ -62,6 +62,7 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
           <DeleteMessage id={message.id} />
         </div>
       </PageShell>
+      <SiteFooter />
     </>
   );
 }
