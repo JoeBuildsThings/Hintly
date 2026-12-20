@@ -28,6 +28,13 @@ export function InboxSkeleton() {
             <Skeleton className="h-11 w-28 rounded-[10px]" />
           </div>
         </div>
+        <div className="mt-10 flex items-center justify-between gap-6">
+          <Skeleton className="h-7 w-32" />
+          <div className="flex gap-5">
+            <Skeleton className="h-5 w-6" />
+            <Skeleton className="h-5 w-14" />
+          </div>
+        </div>
         <ul className="mt-4 divide-y divide-line">
           {["w-11/12", "w-2/3", "w-10/12", "w-1/2"].map((width) => (
             <li key={width} className="py-5 pl-5">

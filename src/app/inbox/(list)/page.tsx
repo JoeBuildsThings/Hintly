@@ -112,7 +112,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
             <div className="settle mt-8 max-w-[48ch]" style={{ "--i": 2 } as CSSProperties}>
               <h3 className="font-display text-[1.25rem] font-bold">All caught up</h3>
               <p className="mt-2 text-muted">
-                You have opened every message.{" "}
+                Nothing new right now.{" "}
                 <Link href={inboxHref("all")} className={buttonStyles.link}>
                   Show all
                 </Link>

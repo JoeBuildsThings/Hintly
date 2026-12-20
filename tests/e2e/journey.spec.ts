@@ -17,6 +17,9 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
 
   await signUpAndOnboard(page, email, username, password);
   await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
+  // A brand-new inbox's Unread tab must not claim messages were opened.
+  await page.goto("/inbox?show=unread");
+  await expect(page.getByText("Nothing new right now.")).toBeVisible();
 
   // A visitor with no account sends a message, including markup.
   const visitorContext = await browser.newContext();

@@ -54,6 +54,8 @@
 - [x] Implement message detail, read state, two-step deletion, and pause/resume controls.
 - [x] Enforce recipient ownership in server logic and RLS.
 - [x] Add empty, error, success and paused states.
+- [x] Add All and Unread inbox tabs (`?show=unread`), kept across pages.
+- [x] Keep the footer and `/privacy` link on signed-in pages.
 - [ ] Implement and verify account deletion.
 - [ ] Add loading states for slow connections.
 
