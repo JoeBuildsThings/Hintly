@@ -6,17 +6,20 @@ import { ViewTransition } from "react";
 import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 import { cx, mutedLinkStyles } from "@/components/ui";
 import { DeleteMessage } from "@/features/messages/components/delete-message";
+import { ShareStory } from "@/features/messages/components/share-story";
+import { Logo } from "@/components/brand/logo";
 import { MarkRead } from "@/features/messages/components/mark-read";
 import { countUnreadMessages, getInboxMessage } from "@/features/messages/queries";
 import { messageIdSchema } from "@/features/messages/schemas";
 import { requireProfile } from "@/features/profiles/queries";
+import { getClientEnv } from "@/lib/env/client";
 import { relativeTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Message", robots: { index: false } };
 
 export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) {
   const { id } = await params;
-  const { user } = await requireProfile(`/inbox/${encodeURIComponent(id)}`);
+  const { user, profile } = await requireProfile(`/inbox/${encodeURIComponent(id)}`);
   const parsed = messageIdSchema.safeParse(id);
   if (!parsed.success) {
     notFound();
@@ -30,6 +33,8 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
   if (!message) {
     notFound();
   }
+  // The owner's own link, shown without the scheme so it reads like an address.
+  const link = `${new URL(getClientEnv().NEXT_PUBLIC_APP_URL).host}/u/${profile.username}`;
 
   return (
     <>
@@ -57,8 +62,14 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
           <p className="mt-6 text-[0.92rem] text-muted">
             <time dateTime={message.createdAt}>{relativeTime(message.createdAt)}</time>
           </p>
+          {/* Screenshots of this card carry the mark and the owner's link. */}
+          <p className="mt-6 flex items-center gap-3 border-t border-line pt-4 text-[0.88rem] text-muted">
+            <Logo variant="symbol" className="h-5 w-auto shrink-0 text-ink" />
+            <span className="font-display [overflow-wrap:anywhere]">{link}</span>
+          </p>
         </article>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <ShareStory body={message.body} link={link} />
           <DeleteMessage id={message.id} />
         </div>
       </PageShell>

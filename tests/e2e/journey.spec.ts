@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { signUpAndOnboard } from "./helpers";
@@ -72,6 +74,18 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await messages.getByRole("link").click();
   await expect(page.locator("article")).toContainText(body);
   await expect(page.locator("article img")).toHaveCount(0);
+
+  // The card carries the owner's link, so a screenshot shares it too.
+  await expect(page.locator("article")).toContainText(`/u/${username}`);
+  // Story export: desktop Chromium has no file sharing, so it downloads.
+  await expect(page.getByText("This posts their words publicly.")).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Share to story" }).click();
+  const story = await download;
+  expect(story.suggestedFilename()).toBe("hintly-message.png");
+  const png = readFileSync((await story.path()) ?? "");
+  expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
   await expect(page.getByRole("link", { name: /unread/ })).toHaveCount(0, { timeout: 10_000 });
 
   // Once read, it leaves the Unread tab.
