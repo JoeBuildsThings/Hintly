@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { buttonStyles } from "@/components/ui";
 
 import { drawStory } from "../story/draw";
+import { afterShareError, chooseStoryAction } from "../story/share";
 
 const FILE_NAME = "hintly-message.png";
 
@@ -13,9 +14,14 @@ function download(file: File) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = FILE_NAME;
+  anchor.hidden = true;
+  document.body.append(anchor);
   anchor.click();
+  anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+type Notice = "none" | "failed" | "tap-again";
 
 /**
  * "Share to story": the phone's share sheet where files can be shared,
@@ -24,7 +30,8 @@ function download(file: File) {
  */
 export function ShareStory({ body, link }: { body: string; link: string }) {
   const ready = useRef<Promise<File> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState<Notice>("none");
+  const noteId = useId();
 
   function prepare(): Promise<File> {
     ready.current ??= drawStory(body, link).then(
@@ -42,35 +49,50 @@ export function ShareStory({ body, link }: { body: string; link: string }) {
   }, []);
 
   async function share() {
-    setFailed(false);
+    setNotice("none");
+    let file: File;
     try {
-      const file = await prepare();
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] });
-        } catch (error) {
-          // Closing the share sheet is not an error.
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          download(file);
-        }
-        return;
-      }
-      download(file);
+      file = await prepare();
     } catch {
       ready.current = null;
-      setFailed(true);
+      setNotice("failed");
+      return;
+    }
+
+    const action = chooseStoryAction({
+      canShareFiles: navigator.canShare?.({ files: [file] }) ?? false,
+      touchScreen: window.matchMedia("(pointer: coarse)").matches,
+    });
+    if (action === "download") {
+      download(file);
+      return;
+    }
+
+    try {
+      await navigator.share({ files: [file] });
+    } catch (error) {
+      const next = afterShareError(error instanceof DOMException ? error.name : undefined);
+      if (next === "retry") setNotice("tap-again");
+      if (next === "download") download(file);
     }
   }
 
   return (
     <div className="space-y-2">
-      <button type="button" className={buttonStyles.mark} onClick={share}>
+      <button type="button" className={buttonStyles.mark} onClick={share} aria-describedby={noteId}>
         Share to story
       </button>
-      <p className="text-[0.88rem] text-muted">This posts their words publicly.</p>
-      {failed ? (
+      <p id={noteId} className="text-[0.88rem] text-muted">
+        This posts their words publicly.
+      </p>
+      {notice === "failed" ? (
         <p role="alert" className="text-[0.92rem] font-bold text-danger">
           Could not make the image. Try again.
+        </p>
+      ) : null}
+      {notice === "tap-again" ? (
+        <p role="status" className="text-[0.92rem] font-bold text-ink">
+          Image ready. Tap again to share.
         </p>
       ) : null}
     </div>

@@ -16,6 +16,13 @@ describe("wrapText", () => {
     expect(lines.join("")).toBe("a".repeat(30));
   });
 
+  it("never splits an emoji when breaking a long word", () => {
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    const lines = wrapText(`a${family.repeat(12)}`, 50, measureAt(10));
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.every((line) => line.replace(/^a/, "").split(family).join("") === "")).toBe(true);
+  });
+
   it("wraps on spaces", () => {
     expect(wrapText("aa bb cc", 25, measureAt(10))).toEqual(["aa bb", "cc"]);
   });

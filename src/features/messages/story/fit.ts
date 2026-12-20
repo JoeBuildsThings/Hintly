@@ -8,11 +8,25 @@ const SIZES = Array.from({ length: (96 - 44) / 4 + 1 }, (_, index) => 96 - index
 
 type Measure = (text: string) => number;
 
+let segmenter: Intl.Segmenter | null | undefined;
+
+/** Splits into what a reader sees as characters, so emoji stay whole. */
+function characters(text: string): string[] {
+  if (segmenter === undefined) {
+    segmenter =
+      typeof Intl.Segmenter === "function"
+        ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+        : null;
+  }
+  if (!segmenter) return Array.from(text);
+  return Array.from(segmenter.segment(text), (part) => part.segment);
+}
+
 /** Splits a word wider than the line into pieces that fit, by character. */
 function breakWord(word: string, maxWidth: number, measure: Measure): string[] {
   const pieces: string[] = [];
   let piece = "";
-  for (const character of Array.from(word)) {
+  for (const character of characters(word)) {
     if (piece && measure(piece + character) > maxWidth) {
       pieces.push(piece);
       piece = character;
@@ -51,11 +65,11 @@ export function wrapText(text: string, maxWidth: number, measure: Measure): stri
 
 /** Ends a line with an ellipsis, trimming characters until it fits. */
 function withEllipsis(line: string, maxWidth: number, measure: Measure): string {
-  const characters = Array.from(line.trimEnd());
-  while (characters.length && measure(`${characters.join("")}…`) > maxWidth) {
-    characters.pop();
+  const kept = characters(line.trimEnd());
+  while (kept.length && measure(`${kept.join("")}…`) > maxWidth) {
+    kept.pop();
   }
-  return `${characters.join("")}…`;
+  return `${kept.join("")}…`;
 }
 
 /**
