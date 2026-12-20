@@ -7,7 +7,7 @@ import { PageShell, PublicHeader, SiteFooter, frameWidth } from "@/components/si
 import { ButtonLink, SectionHeading, TextLink } from "@/components/ui";
 import { EXAMPLE_USERNAME } from "@/features/profiles/example";
 import { DEFAULT_PROMPT } from "@/features/profiles/prompt";
-import { getClientEnv } from "@/lib/env/client";
+import { getAppHost } from "@/lib/env/client";
 
 const steps = [
   { title: "Pick a username", body: "It becomes your link." },
@@ -74,7 +74,7 @@ function ExampleChip() {
 }
 
 /** The product itself: a card being written, and the same words arriving. */
-function ExampleCards({ host }: { host: string }) {
+function ExampleCards({ host }: { host: string | null }) {
   return (
     <div
       role="img"
@@ -106,7 +106,7 @@ function ExampleCards({ host }: { host: string }) {
           <p className="mt-6 flex items-center gap-2.5 border-t border-on-mark/15 pt-3 text-[0.82rem]">
             <Logo variant="symbol" tone="mono" className="h-4 w-auto shrink-0" />
             <span className="font-display">
-              {host}/u/{EXAMPLE_USERNAME}
+              {host ?? ""}/u/{EXAMPLE_USERNAME}
             </span>
           </p>
         </CardBody>
@@ -116,7 +116,8 @@ function ExampleCards({ host }: { host: string }) {
 }
 
 export default function Home() {
-  const host = new URL(getClientEnv().NEXT_PUBLIC_APP_URL).host;
+  // Display only: the home page builds even where the environment is not set.
+  const host = getAppHost();
   return (
     <>
       <PublicHeader showCta={false} wide />

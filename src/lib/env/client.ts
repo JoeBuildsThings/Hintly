@@ -59,3 +59,18 @@ export function getClientEnv(): ClientEnv {
   cachedClientEnv ??= parseClientEnv(readClientEnv());
   return cachedClientEnv;
 }
+
+/**
+ * The app's host (such as "hintlyanonymous.vercel.app") from a configured URL,
+ * or null when it is missing or invalid. For display only, on pages that must
+ * still build before the environment is configured, such as a preview build.
+ */
+export function parseAppHost(value: string | undefined): string | null {
+  const parsed = requiredSecureOrigin.safeParse(value);
+  return parsed.success ? new URL(parsed.data).host : null;
+}
+
+/** {@link parseAppHost} for this deployment's NEXT_PUBLIC_APP_URL. */
+export function getAppHost(): string | null {
+  return parseAppHost(process.env.NEXT_PUBLIC_APP_URL);
+}
