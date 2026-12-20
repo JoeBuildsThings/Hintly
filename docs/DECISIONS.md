@@ -300,3 +300,13 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **SEO:** `robots.ts` (account routes disallowed), `sitemap.ts` (home, sign-up, privacy, sign-in), a build-time Open Graph image, `metadataBase`, per-page descriptions and canonical URLs. Personal links `/u/...` stay `noindex` and are not listed, but are not disallowed in robots so crawlers can read the `noindex`.
 
 **Motion added:** the sent note folds away before the confirmation rises in; ticks draw themselves (copy and send); the empty-inbox pulse is now a static dot. No scroll-triggered motion.
+
+## ADR-030: Link preview images with bundled fonts and no third-party fetches
+
+**Status:** Proposed (awaiting review).
+
+**Context:** shared `/u/[username]` links previewed with a generic text card in a fallback font. next/og cannot use the site's web font, and by default it fetches missing glyphs from Google Fonts and emoji from a CDN at render time.
+
+**Decision:** each profile link gets its own 1200x630 preview (monogram, display name, "Send @name an anonymous message", H mark). Bricolage Grotesque Bold and Medium (latin subset, SIL OFL 1.1) live in `src/assets/fonts` and are read from disk. A display name is shown only when the bundled font covers every character, so no text is ever sent to a third party and renders never wait on one. Unknown, invalid or unreachable profiles get the generic card. The image is cached for a day by `Cache-Control`, and preview routes are excluded from the proxy so they never carry a session cookie.
+
+**Consequences:** names in non-Latin scripts or with emoji appear on the card by username only. Changing a display name reaches previews within a day.
