@@ -37,10 +37,30 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   const messages = page.getByRole("list", { name: "Messages" });
   await expect(messages.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("link", { name: /Inbox.*1 unread/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+
+  // The Unread tab lists it too, and is marked as the current view.
+  const filters = page.getByRole("navigation", { name: "Filter messages" });
+  await filters.getByRole("link", { name: "Unread" }).click();
+  await expect(page).toHaveURL(/\/inbox\?show=unread$/);
+  await expect(filters.getByRole("link", { name: "Unread" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(filters.getByRole("link", { name: "All" })).not.toHaveAttribute("aria-current");
+  await expect(messages.getByRole("listitem")).toHaveCount(1);
   await messages.getByRole("link").click();
   await expect(page.locator("article")).toContainText(body);
   await expect(page.locator("article img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /unread/ })).toHaveCount(0, { timeout: 10_000 });
+
+  // Once read, it leaves the Unread tab.
+  await page.goto("/inbox?show=unread");
+  await expect(page.getByRole("heading", { name: "All caught up" })).toBeVisible();
+  await expect(messages).toHaveCount(0);
+  await page.getByRole("link", { name: "Show all" }).click();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await expect(messages.getByRole("listitem")).toHaveCount(1);
 
   // Pausing is enforced: the public page refuses new messages.
   await page.goto("/settings");
