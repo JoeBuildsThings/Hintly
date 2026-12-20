@@ -134,7 +134,7 @@ function ComposeRound({
         <span
           id="body-count"
           className={cx(
-            "ml-auto text-[0.92rem] tabular-nums transition-colors duration-(--duration-base)",
+            "ml-auto font-display text-[0.92rem] tabular-nums transition-colors duration-(--duration-base)",
             over ? "font-bold text-danger" : "text-muted",
           )}
         >

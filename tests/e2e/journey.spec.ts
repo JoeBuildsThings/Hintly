@@ -62,6 +62,15 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(messages.getByRole("listitem")).toHaveCount(1);
 
+  // Signed-in pages keep a way to the privacy page.
+  for (const path of ["/inbox", "/settings"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "How anonymity works" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+  }
+
   // Pausing is enforced: the public page refuses new messages.
   await page.goto("/settings");
   await page.getByRole("button", { name: "Pause new messages" }).click();

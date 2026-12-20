@@ -31,7 +31,7 @@ export const mutedLinkStyles =
   "text-muted underline decoration-transparent underline-offset-4 transition-[color,text-decoration-color] duration-(--duration-quick) hover:text-ink hover:decoration-edge";
 
 /** Smaller button for headers and dense rows; same shape and feedback. */
-export const compactButton = "min-h-10 px-4 text-[0.92rem]";
+export const compactButton = "min-h-11 px-4 text-[0.92rem]";
 
 export function ButtonLink({
   variant = "primary",

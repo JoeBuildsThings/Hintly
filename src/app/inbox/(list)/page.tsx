@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 
 import { LinkPending } from "@/components/link-pending";
-import { AppHeader, PageShell } from "@/components/site-header";
+import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 import { Callout, Notice, PageTitle, SectionHeading, buttonStyles, cx } from "@/components/ui";
 import { countUnreadMessages, listInboxMessages } from "@/features/messages/queries";
 import {
@@ -198,6 +198,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           ) : null}
         </section>
       </PageShell>
+      <SiteFooter />
     </>
   );
 }
