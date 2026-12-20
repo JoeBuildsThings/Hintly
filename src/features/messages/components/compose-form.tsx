@@ -138,7 +138,9 @@ function ComposeRound({
             over ? "font-bold text-danger" : "text-muted",
           )}
         >
-          {length.toLocaleString("en")} / {MESSAGE_MAX_LENGTH.toLocaleString("en")}
+          {over
+            ? `${(length - MESSAGE_MAX_LENGTH).toLocaleString("en")} over`
+            : `${(MESSAGE_MAX_LENGTH - length).toLocaleString("en")} left`}
           <span className="sr-only"> characters</span>
         </span>
       </div>

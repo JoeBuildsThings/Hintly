@@ -42,12 +42,9 @@ export default function Home() {
                   aria-hidden="true"
                   className="absolute top-4 bottom-4 left-0 w-[3px] origin-top animate-[grow-y_520ms_var(--ease-out-soft)_600ms_both] rounded-full bg-mark"
                 />
-                <p className="text-[0.84rem] text-muted">
+                <p className="flex gap-2.5 text-[0.84rem] text-muted">
                   <span className="font-bold text-mark-ink">New</span>
-                  <span aria-hidden="true" className="px-2 text-edge">
-                    /
-                  </span>
-                  just now
+                  <span>just now</span>
                 </p>
                 <blockquote className="mt-1 font-display text-[1.2rem] leading-snug font-semibold tracking-[-0.015em] text-pretty sm:text-[1.3rem]">
                   Your talk last week was the first time the roadmap made sense to me. Do more of

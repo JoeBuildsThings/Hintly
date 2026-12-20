@@ -56,10 +56,6 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
           </ViewTransition>
           <p className="mt-6 text-[0.92rem] text-muted">
             <time dateTime={message.createdAt}>{relativeTime(message.createdAt)}</time>
-            <span aria-hidden="true" className="px-2 text-edge">
-              /
-            </span>
-            Sender hidden
           </p>
         </article>
         <div className="mt-6">
