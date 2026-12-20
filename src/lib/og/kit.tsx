@@ -68,13 +68,16 @@ async function OgFrame({ children }: { children: ReactNode }) {
 }
 
 /** Renders a preview image in Hintly's frame, font and size. */
-export async function renderPreview(children: ReactNode): Promise<ImageResponse> {
+export async function renderPreview(
+  children: ReactNode,
+  headers?: Record<string, string>,
+): Promise<ImageResponse> {
   const [frame, fonts] = await Promise.all([OgFrame({ children }), loadOgFonts()]);
-  return new ImageResponse(frame, { ...OG_SIZE, fonts });
+  return new ImageResponse(frame, { ...OG_SIZE, fonts, headers });
 }
 
 /** The site-wide card, also used for any link that does not resolve to a profile. */
-export function genericPreview(): Promise<ImageResponse> {
+export function genericPreview(headers?: Record<string, string>): Promise<ImageResponse> {
   return renderPreview(
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div
@@ -101,5 +104,6 @@ export function genericPreview(): Promise<ImageResponse> {
         One link. Anonymous messages. A private inbox.
       </div>
     </div>,
+    headers,
   );
 }
