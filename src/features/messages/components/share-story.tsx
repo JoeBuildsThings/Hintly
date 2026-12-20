@@ -28,13 +28,23 @@ type Notice = "none" | "failed" | "tap-again";
  * otherwise a download. The image is drawn ahead of the tap, because iOS only
  * opens the share sheet while the tap that asked for it is still fresh.
  */
-export function ShareStory({ body, link }: { body: string; link: string }) {
+export function ShareStory({
+  body,
+  link,
+  username,
+  initial,
+}: {
+  body: string;
+  link: string;
+  username: string;
+  initial: string;
+}) {
   const ready = useRef<Promise<File> | null>(null);
   const [notice, setNotice] = useState<Notice>("none");
   const noteId = useId();
 
   function prepare(): Promise<File> {
-    ready.current ??= drawStory(body, link).then(
+    ready.current ??= drawStory(body, link, { username, initial }).then(
       (blob) => new File([blob], FILE_NAME, { type: "image/png" }),
     );
     return ready.current;
@@ -44,7 +54,7 @@ export function ShareStory({ body, link }: { body: string; link: string }) {
     prepare().catch(() => {
       ready.current = null;
     });
-    // Drawn once per message; body and link do not change on this page.
+    // Drawn once per message; nothing it draws changes on this page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

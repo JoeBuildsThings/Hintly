@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fitStory, wrapText } from "@/features/messages/story/fit";
+import {
+  STORY_LINE_HEIGHT,
+  STORY_TEXT_HEIGHT,
+  STORY_TEXT_WIDTH,
+  fitStory,
+  wrapText,
+} from "@/features/messages/story/fit";
 
 /** Fake measurer: every character is half the font size wide. */
 const measureAt = (size: number) => (text: string) => Array.from(text).length * size * 0.5;
@@ -30,14 +36,19 @@ describe("wrapText", () => {
 
 describe("fitStory", () => {
   it("draws short text at the largest size on one line", () => {
-    expect(fitStory("Hello", measureAt)).toEqual({ size: 96, lines: ["Hello"] });
+    expect(fitStory("Hello", measureAt)).toEqual({ size: 88, lines: ["Hello"] });
   });
 
   it("shrinks and ends with an ellipsis when even the smallest size overflows", () => {
     const { size, lines } = fitStory("a".repeat(2000), measureAt);
-    expect(size).toBe(44);
+    expect(size).toBe(40);
     expect(lines.at(-1)?.endsWith("…")).toBe(true);
-    expect(lines.length).toBe(Math.floor(1100 / (44 * 1.18)));
-    expect(lines.every((line) => measureAt(44)(line) <= 880)).toBe(true);
+    expect(lines.length).toBe(Math.floor(STORY_TEXT_HEIGHT / (40 * STORY_LINE_HEIGHT)));
+    expect(lines.every((line) => measureAt(40)(line) <= STORY_TEXT_WIDTH)).toBe(true);
+  });
+
+  it("fits the amber body of the story card", () => {
+    expect(STORY_TEXT_WIDTH).toBe(760);
+    expect(STORY_TEXT_HEIGHT).toBe(1000);
   });
 });

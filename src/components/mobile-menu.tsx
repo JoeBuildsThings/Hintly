@@ -10,7 +10,7 @@ import { cx } from "./ui";
 import { useBumpOnIncrease } from "./use-bump-on-increase";
 
 const itemStyles =
-  "flex min-h-12 items-center justify-between rounded-md px-3 font-bold transition-colors duration-(--duration-quick) hover:bg-sunk aria-[current=page]:text-mark-ink";
+  "flex min-h-12 items-center justify-between rounded-control px-3 font-bold transition-colors duration-(--duration-quick) hover:bg-sunk aria-[current=page]:text-mark-ink";
 
 /**
  * Signed-in navigation below 640px. Rendered on the server like any Client
@@ -71,7 +71,7 @@ export function MobileMenu({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex min-h-11 items-center gap-2.5 rounded-md border border-edge px-3.5 font-bold transition-[background-color,opacity,scale] duration-(--duration-quick) hover:bg-raised motion-safe:active:scale-[0.97] motion-reduce:active:opacity-75"
+        className="relative inline-flex min-h-11 items-center gap-2.5 rounded-control border border-edge px-3.5 font-bold transition-[background-color,opacity,scale] duration-(--duration-quick) hover:bg-raised motion-safe:active:scale-[0.97] motion-reduce:active:opacity-75"
       >
         Menu
         {/* Two bars that slide together and fold into a cross. Both sit on the
@@ -108,7 +108,7 @@ export function MobileMenu({
         inert={!open}
         data-open={open}
         className={cx(
-          "absolute inset-x-5 top-[calc(100%-0.25rem)] z-20 origin-top rounded-lg border border-edge bg-raised p-2 shadow-[0_16px_36px_-16px_rgb(0_0_0/0.22)] dark:shadow-[0_18px_40px_-12px_rgb(0_0_0/0.7)]",
+          "absolute inset-x-5 top-[calc(100%-0.25rem)] z-20 origin-top rounded-card border border-edge bg-raised p-2 shadow-[0_16px_36px_-16px_rgb(0_0_0/0.22)] dark:shadow-[0_18px_40px_-12px_rgb(0_0_0/0.7)]",
           // Tailwind v4 writes translate and scale as their own properties, so
           // those are what transition. Reduced motion: a quicker fade only.
           "transition-[opacity,translate,scale,visibility] duration-(--duration-base) ease-(--ease-out-soft) motion-reduce:duration-(--duration-quick)",

@@ -59,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-mark focus:px-4 focus:py-2 focus:font-bold focus:text-on-mark"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-mark focus:px-4 focus:py-2 focus:font-bold focus:text-on-mark"
         >
           Skip to content
         </a>

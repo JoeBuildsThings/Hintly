@@ -16,7 +16,7 @@ export function cx(...classes: Array<string | false | null | undefined>): string
  * With reduced motion the press becomes a brief dim instead of a movement.
  */
 const buttonBase =
-  "relative inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-[10px] px-5 text-[0.98rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,translate,scale] duration-(--duration-quick) ease-(--ease-out-soft) motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97] motion-reduce:active:opacity-75 disabled:pointer-events-none disabled:opacity-55";
+  "relative inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-control px-5 text-[0.98rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,translate,scale] duration-(--duration-quick) ease-(--ease-out-soft) motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97] motion-reduce:active:opacity-75 disabled:pointer-events-none disabled:opacity-55";
 
 export const buttonStyles = {
   mark: `${buttonBase} bg-mark text-on-mark hover:bg-[color-mix(in_oklab,var(--color-mark),white_14%)] hover:shadow-[0_6px_20px_-8px_color-mix(in_oklab,var(--color-mark)_70%,transparent)]`,

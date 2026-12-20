@@ -25,6 +25,19 @@
   --color-mark-ink: #8f5a00;
   --color-on-mark: #1d1406;
   --color-danger: #b3261e;
+  /* The graphite panel cards sit on, in both themes. */
+  --color-stage: #1b1916;
+
+  /*
+   * One radius scale: controls (buttons, inputs, chips that are not pills),
+   * cards, and the stage panel that holds them. Pills use rounded-full.
+   */
+  --radius-control: 0.75rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+
+  /* A card's edge: a solid lip under it, not a soft glow. */
+  --shadow-lip: 0 4px 0 0 rgb(27 25 21 / 0.12);
 
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
@@ -185,7 +198,13 @@
 }
 
 @layer base {
-  :root[data-theme="dark"] {
+  /*
+   * The stage is a graphite island in either theme: inside it every token
+   * takes its dark value, so text, notices and buttons read correctly
+   * without stage-specific variants.
+   */
+  :root[data-theme="dark"],
+  .stage {
     color-scheme: dark;
     --color-paper: #121110;
     --color-raised: #1a1917;
@@ -196,6 +215,48 @@
     --color-muted: #a8a196;
     --color-mark-ink: #f1b241;
     --color-danger: #ff7f70;
+  }
+
+  /* A card on the stage keeps the page's light surface in the light theme. */
+  :root:not([data-theme="dark"]) .stage .hintly-card {
+    color-scheme: light;
+    --color-paper: #f7f6f2;
+    --color-raised: #ffffff;
+    --color-sunk: #efede7;
+    --color-line: #e3e0d8;
+    --color-edge: #8c8579;
+    --color-ink: #1b1915;
+    --color-muted: #5e584e;
+    --color-mark-ink: #8f5a00;
+    --color-danger: #b3261e;
+  }
+
+  /*
+   * The writing surface stays pale amber in both themes: mixed into a dark
+   * surface, amber turns olive. Inside it the light tokens apply.
+   */
+  :root[data-theme="dark"] .card-tint {
+    color-scheme: light;
+    --color-raised: #ffffff;
+    --color-line: #e3e0d8;
+    --color-edge: #8c8579;
+    --color-ink: #1b1915;
+    --color-muted: #5e584e;
+    --color-mark-ink: #8f5a00;
+    --color-danger: #b3261e;
+    --color-paper: #f7f6f2;
+    --color-sunk: #efede7;
+  }
+
+  /* In the dark theme, a card lifts slightly off the stage. */
+  :root[data-theme="dark"] .stage .hintly-card {
+    --color-raised: #24221f;
+    --color-line: #38342f;
+  }
+
+  .stage {
+    background: var(--color-stage);
+    color: var(--color-ink);
   }
 
   html {
@@ -340,6 +401,34 @@ html[data-theme-switch]::view-transition-new(root) {
 }
 
 /*
+ * On the graphite stage a card's lip is deeper. Outside @layer so it wins over
+ * the shadow-lip utility on the card.
+ */
+.stage .hintly-card {
+  box-shadow: 0 6px 0 0 rgb(0 0 0 / 0.4);
+}
+
+/* The landing page's strip of prompts: two copies, moved by one width. */
+@keyframes marquee {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee {
+  animation: marquee 48s linear infinite;
+}
+
+/* Paused by its switch, or while a pointer rests on it. */
+.prompt-strip:has(input:checked) .marquee,
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+/*
  * Reduced motion: a second tier, not an off switch. Spatial movement goes
  * (no rising, settling, scaling, sliding or morphing); opacity changes stay
  * short where they explain what changed; loading states stay visible.
@@ -399,6 +488,13 @@ html[data-theme-switch]::view-transition-new(root) {
     from,
     to {
       opacity: 1;
+    }
+  }
+  /* The prompt strip holds still. */
+  @keyframes marquee {
+    from,
+    to {
+      transform: none;
     }
   }
   @keyframes spin {

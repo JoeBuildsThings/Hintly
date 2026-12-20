@@ -78,4 +78,14 @@
 - [ ] Configure Vercel preview and production deployments.
 - [ ] Complete a security review before public launch.
 
+## Growth and polish
+
+- [x] Small fixes: inbox tabs, footers on signed-in pages, 44px controls.
+- [x] Send page as a note card with message openers.
+- [x] Per-user link preview images (ADR-030).
+- [x] Story image export and a branded message card.
+- [x] Card system, part A: the Hintly card and graphite stage on the send, message, inbox and home pages, and the story image drawn as the same card (ADR-031).
+- [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
+- [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
+
 Update this roadmap as work is completed. Do not mark a task complete until it has been implemented and verified.

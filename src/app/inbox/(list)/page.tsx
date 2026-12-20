@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 
 import { LinkPending } from "@/components/link-pending";
+import { CardBody, CardStrip, HintlyCard, Monogram } from "@/components/hintly-card";
 import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 import { Callout, Notice, PageTitle, SectionHeading, buttonStyles, cx } from "@/components/ui";
 import { countUnreadMessages, listInboxMessages } from "@/features/messages/queries";
@@ -13,6 +14,7 @@ import {
 } from "@/features/messages/inbox-cursor";
 import { type InboxFilter, parseInboxFilter } from "@/features/messages/inbox-filter";
 import { CopyLink } from "@/features/profiles/components/copy-link";
+import { monogram } from "@/features/profiles/monogram";
 import { PauseToggle } from "@/features/profiles/components/pause-toggle";
 import { requireProfile } from "@/features/profiles/queries";
 import { getClientEnv } from "@/lib/env/client";
@@ -49,8 +51,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
 
   return (
     <>
-      <AppHeader unreadCount={unread} current="inbox" />
-      <PageShell>
+      <AppHeader unreadCount={unread} current="inbox" wide />
+      <PageShell width="wide">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <PageTitle>Inbox</PageTitle>
           {isFirstPage ? (
@@ -79,11 +81,20 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         </div>
 
         {isFirstPage ? (
-          <section aria-labelledby="share-heading" className="mt-8 border-y border-line py-5">
-            <h2 id="share-heading" className="mb-2 text-[0.95rem] text-muted">
-              Your link
-            </h2>
-            <CopyLink url={shareUrl} />
+          <section aria-labelledby="share-heading" className="mt-8">
+            <HintlyCard>
+              <CardStrip
+                lead={<Monogram letter={monogram(profile.displayName, profile.username)} />}
+              >
+                <h2 id="share-heading" className="font-display text-[1.05rem] font-bold">
+                  Your link
+                </h2>
+                <p className="text-[0.9rem] text-muted">Post it anywhere people can tap it.</p>
+              </CardStrip>
+              <CardBody tone="tint">
+                <CopyLink url={shareUrl} />
+              </CardBody>
+            </HintlyCard>
           </section>
         ) : null}
 
@@ -130,50 +141,67 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
               </p>
             </div>
           ) : (
-            <ol aria-label="Messages" className="mt-4 divide-y divide-line">
+            <ol aria-label="Messages" className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {messages.map((message, index) => {
                 const unreadMessage = message.readAt === null;
                 return (
-                  <li key={message.id} className="settle" style={{ "--i": index } as CSSProperties}>
+                  <li
+                    key={message.id}
+                    className="settle flex"
+                    style={{ "--i": index } as CSSProperties}
+                  >
                     <Link
                       href={`/inbox/${message.id}`}
-                      className="group relative block py-5 pr-2 pl-5 transition-colors duration-(--duration-quick) hover:bg-raised"
+                      className="group relative flex w-full rounded-card outline-offset-4 focus-visible:outline-3 focus-visible:outline-mark-ink"
                     >
-                      {/* Unread: an amber rule that draws in, plus bold text. */}
-                      <span
-                        aria-hidden="true"
-                        className={cx(
-                          "absolute top-5 bottom-5 left-0 w-1.5 origin-top rounded-full",
-                          unreadMessage
-                            ? "animate-grow-y bg-mark [animation-delay:calc(min(var(--i),8)*60ms+160ms)]"
-                            : "bg-transparent",
-                        )}
-                      />
+                      {/* First, so the link is announced as a message before its time. */}
                       <span className="sr-only">
                         {unreadMessage ? "Unread message: " : "Message: "}
                       </span>
-                      {/* Shares a name with the message page body, so opening a
-                        message expands the row into it, and Back collapses it. */}
-                      <ViewTransition
-                        name={`msg-${message.id}`}
-                        share="message-morph"
-                        default="none"
-                      >
-                        <span
-                          className={cx(
-                            "line-clamp-3 text-[1.08rem] whitespace-pre-line text-pretty break-words",
-                            unreadMessage && "font-bold",
-                          )}
+                      <HintlyCard className="w-full transition-[translate,box-shadow] duration-(--duration-quick) group-hover:shadow-[0_6px_0_0_rgb(27_25_21/0.14)] motion-safe:group-hover:-translate-y-0.5">
+                        <CardStrip
+                          className="py-3"
+                          aside={
+                            <time
+                              dateTime={message.createdAt}
+                              className="text-[0.88rem] text-muted"
+                            >
+                              {relativeTime(message.createdAt)}
+                            </time>
+                          }
                         >
-                          {message.body}
-                        </span>
-                      </ViewTransition>
-                      <time
-                        dateTime={message.createdAt}
-                        className="mt-2 block text-[0.9rem] text-muted"
-                      >
-                        {relativeTime(message.createdAt)}
-                      </time>
+                          {unreadMessage ? (
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex items-center rounded-full bg-mark px-2.5 py-0.5 text-[0.8rem] font-bold text-on-mark"
+                            >
+                              New
+                            </span>
+                          ) : (
+                            <span aria-hidden="true" className="text-[0.88rem] text-muted">
+                              Opened
+                            </span>
+                          )}
+                        </CardStrip>
+                        <CardBody tone={unreadMessage ? "mark" : "plain"} className="min-h-28">
+                          {/* Shares a name with the message page body, so opening a
+                            message expands the card into it, and Back collapses it. */}
+                          <ViewTransition
+                            name={`msg-${message.id}`}
+                            share="message-morph"
+                            default="none"
+                          >
+                            <span
+                              className={cx(
+                                "line-clamp-4 font-display text-[1.12rem] leading-snug whitespace-pre-line text-pretty break-words [overflow-wrap:anywhere]",
+                                unreadMessage ? "font-bold" : "font-medium",
+                              )}
+                            >
+                              {message.body}
+                            </span>
+                          </ViewTransition>
+                        </CardBody>
+                      </HintlyCard>
                       <LinkPending />
                     </Link>
                   </li>
@@ -198,7 +226,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           ) : null}
         </section>
       </PageShell>
-      <SiteFooter />
+      <SiteFooter wide />
     </>
   );
 }

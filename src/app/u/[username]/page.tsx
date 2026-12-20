@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { CardBody, Stage } from "@/components/hintly-card";
 import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
 import { ComposeForm } from "@/features/messages/components/compose-form";
 import { SendCard } from "@/features/messages/components/send-card";
@@ -34,29 +35,32 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
 
   return (
     <>
-      <PublicHeader quietCta />
-      <PageShell>
-        <p className="mb-4 text-[1.02rem] text-muted">Send an anonymous message to</p>
-        {profile.acceptingMessages ? (
-          <ComposeForm
-            username={profile.username}
-            header={
-              <SendCardHeader username={profile.username} displayName={profile.displayName} />
-            }
-          />
-        ) : (
-          <SendCard className="max-w-2xl">
-            <SendCardHeader username={profile.username} displayName={profile.displayName} />
-            <div className="mt-6 border-t border-line pt-5">
-              <p className="font-bold">This inbox is paused.</p>
-              <p className="mt-1 text-muted">
-                @{profile.username} is not accepting new messages right now. Try again later.
-              </p>
-            </div>
-          </SendCard>
-        )}
+      <PublicHeader quietCta wide />
+      <PageShell width="stage">
+        <Stage as="div">
+          <div className="mx-auto w-full max-w-[34rem]">
+            {profile.acceptingMessages ? (
+              <ComposeForm
+                username={profile.username}
+                header={
+                  <SendCardHeader username={profile.username} displayName={profile.displayName} />
+                }
+              />
+            ) : (
+              <SendCard>
+                <SendCardHeader username={profile.username} displayName={profile.displayName} />
+                <CardBody tone="plain">
+                  <p className="font-bold">This inbox is paused.</p>
+                  <p className="mt-1 text-muted">
+                    @{profile.username} is not accepting new messages right now. Try again later.
+                  </p>
+                </CardBody>
+              </SendCard>
+            )}
+          </div>
+        </Stage>
       </PageShell>
-      <SiteFooter />
+      <SiteFooter wide />
     </>
   );
 }
