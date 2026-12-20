@@ -36,6 +36,12 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(openers).toHaveCount(0);
   await box.fill("");
   await expect(openers).toBeVisible();
+  // The writing area does not jump when the openers step aside.
+  const before = await box.boundingBox();
+  await box.pressSequentially("h");
+  await expect(openers).toHaveCount(0);
+  expect((await box.boundingBox())?.y).toBe(before?.y);
+  await box.fill("");
 
   const body = `<img src=x onerror=alert(1)> Thanks for the talk ${stamp}`;
   await visitor.getByLabel(`Your message to @${username}`).fill(body);

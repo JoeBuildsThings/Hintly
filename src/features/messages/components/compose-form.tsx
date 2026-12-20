@@ -132,21 +132,6 @@ function ComposeRound({
       <SendCard>
         {header}
 
-        {length === 0 ? (
-          <div role="group" aria-label="Message openers" className="mt-5 flex flex-wrap gap-2">
-            {OPENERS.map((opener) => (
-              <button
-                key={opener}
-                type="button"
-                onClick={() => applyOpener(opener)}
-                className="min-h-11 cursor-pointer rounded-full border border-line px-4 text-[0.92rem] font-bold text-muted hover:border-edge hover:text-ink"
-              >
-                {opener}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         <label htmlFor="body" className="sr-only">
           Your message to @{username}
         </label>
@@ -163,6 +148,21 @@ function ComposeRound({
           aria-describedby="body-count body-help"
           className="mt-5 block w-full resize-y bg-transparent text-[1.15rem] leading-relaxed text-ink caret-mark-ink placeholder:text-muted/80 focus:outline-none"
         />
+
+        {length === 0 ? (
+          <div role="group" aria-label="Message openers" className="mt-4 flex flex-wrap gap-2">
+            {OPENERS.map((opener) => (
+              <button
+                key={opener}
+                type="button"
+                onClick={() => applyOpener(opener)}
+                className="min-h-11 cursor-pointer rounded-full border border-line px-4 text-[0.92rem] font-bold text-muted hover:border-edge hover:text-ink"
+              >
+                {opener}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-3">
           <p id="body-help" className="text-[0.92rem] text-muted">

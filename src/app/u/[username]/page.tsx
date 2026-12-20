@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 
 import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
 import { ComposeForm } from "@/features/messages/components/compose-form";
-import { SendCard, SendCardHeader } from "@/features/messages/components/send-card";
+import { SendCard } from "@/features/messages/components/send-card";
+import { SendCardHeader } from "@/features/messages/components/send-card-header";
 import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 
