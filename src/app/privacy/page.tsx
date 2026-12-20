@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { PageShell, PublicHeader } from "@/components/site-header";
 import { Lede, PageTitle } from "@/components/ui";
 
-export const metadata: Metadata = { title: "How anonymity works" };
+export const metadata: Metadata = {
+  title: "How anonymity works",
+  description:
+    "What a Hintly recipient sees, what is stored with a message, what is processed to stop abuse, and when it is deleted. Plain language, no small print.",
+  alternates: { canonical: "/privacy" },
+};
 
 const sections: Array<{ title: string; body: string[] }> = [
   {

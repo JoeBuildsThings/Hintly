@@ -23,7 +23,7 @@ export default async function OnboardingPage() {
       <PageShell>
         <div className="max-w-md">
           <PageTitle>Choose your username</PageTitle>
-          <Lede>This becomes your public link. Anyone with it can send you a message.</Lede>
+          <Lede>This becomes your link. You cannot change it later.</Lede>
           <OnboardingForm linkPrefix={`${host}/u/`} />
         </div>
       </PageShell>

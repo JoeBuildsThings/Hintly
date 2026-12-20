@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const PASSWORD_MIN_LENGTH = 10;
+/** Matches the Supabase Auth minimum (6), the project owner's choice; see ADR-029. */
+export const PASSWORD_MIN_LENGTH = 6;
 /** bcrypt, used by Supabase Auth, ignores bytes beyond 72. */
 export const PASSWORD_MAX_LENGTH = 72;
 

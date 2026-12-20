@@ -41,7 +41,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
             names stay on one line on any screen; break-words remains the
             fallback for unusually wide names. */}
         <h1
-          className="mt-1 font-display leading-[0.95] font-extrabold tracking-[-0.045em] break-words"
+          className="mt-1 font-display leading-[0.95] font-bold tracking-[-0.045em] break-words"
           style={{
             fontSize: `max(1.1rem, min(clamp(2.6rem, 11vw, 5.2rem), calc((min(100vw, 48rem) - 2.5rem) / ${(profile.username.length + 1) * 0.62})))`,
           }}

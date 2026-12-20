@@ -71,19 +71,11 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         {messages.length === 0 && isFirstPage ? (
           <div className="settle mt-12 max-w-[48ch]" style={{ "--i": 2 } as CSSProperties}>
             <p className="flex items-center gap-3 text-[0.95rem] text-muted">
-              {/* Three slow pulses, then still: noticeable, but no endless motion on an
-                  idle page. Static under reduced motion. */}
-              <span aria-hidden="true" className="relative flex size-2.5">
-                <span className="absolute inset-0 animate-[ripple_2.4s_var(--ease-out-soft)_3] rounded-full bg-mark" />
-                <span className="relative size-2.5 rounded-full bg-mark" />
-              </span>
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-mark" />
               {profile.acceptingMessages ? "Waiting for your first message" : "Paused"}
             </p>
             <SectionHeading className="mt-4">Nothing here yet</SectionHeading>
-            <p className="mt-2 text-muted">
-              Post your link anywhere people can find it: your bio, a story, a group chat. New
-              messages appear here, and only you can read them.
-            </p>
+            <p className="mt-2 text-muted">Post your link in your bio, a story or a group chat.</p>
           </div>
         ) : (
           <ol aria-label="Messages" className="mt-4 divide-y divide-line">

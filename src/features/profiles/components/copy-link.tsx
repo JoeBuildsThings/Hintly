@@ -24,7 +24,7 @@ export function CopyLink({ url, emphasis = false }: { url: string; emphasis?: bo
       <a
         href={url}
         className={cx(
-          "font-display font-bold tracking-[-0.02em] break-all underline decoration-mark/55 decoration-2 underline-offset-[7px] transition-[text-decoration-color] duration-(--duration-quick) hover:decoration-mark",
+          "font-display font-bold tracking-[-0.02em] break-all underline decoration-mark-ink/50 decoration-2 underline-offset-[7px] transition-[text-decoration-color] duration-(--duration-quick) hover:decoration-mark-ink",
           emphasis ? "text-[1.5rem] sm:text-[1.8rem]" : "text-[1.15rem]",
         )}
       >
@@ -35,7 +35,8 @@ export function CopyLink({ url, emphasis = false }: { url: string; emphasis?: bo
         onClick={copy}
         className={cx(
           buttonStyles.quiet,
-          copied && "border-mark/70 bg-mark/10 text-mark hover:border-mark hover:bg-mark/15",
+          copied &&
+            "border-mark-ink/60 bg-mark/15 text-mark-ink hover:border-mark-ink hover:bg-mark/20",
         )}
       >
         {/* Both labels share one grid cell so the button never changes width. */}
@@ -64,7 +65,16 @@ export function CopyLink({ url, emphasis = false }: { url: string; emphasis?: bo
               strokeWidth="3"
               aria-hidden="true"
             >
-              <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+              {/* Remounted on each copy, so the tick draws again. */}
+              {copied ? (
+                <path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  pathLength="1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="draw [--draw-delay:80ms]"
+                />
+              ) : null}
             </svg>
             Copied
           </span>

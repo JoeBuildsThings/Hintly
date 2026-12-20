@@ -32,7 +32,7 @@ export function SignUpForm() {
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN_LENGTH}
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters. A short phrase works well.`}
+        hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={state.fieldErrors?.password}
       />
       <SubmitButton pendingLabel="Creating account..." className="w-full sm:w-auto">
@@ -65,8 +65,10 @@ export function SignInForm({ next }: { next?: string }) {
         required
         error={state.fieldErrors?.password}
       />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <SubmitButton pendingLabel="Signing in...">Sign in</SubmitButton>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <SubmitButton pendingLabel="Signing in..." className="w-full sm:w-auto">
+          Sign in
+        </SubmitButton>
         <Link href="/forgot-password" className={cx("text-[0.95rem]", mutedLinkStyles)}>
           Forgot your password?
         </Link>
@@ -96,7 +98,9 @@ export function ForgotPasswordForm() {
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
       />
-      <SubmitButton pendingLabel="Sending...">Send reset link</SubmitButton>
+      <SubmitButton pendingLabel="Sending..." className="w-full sm:w-auto">
+        Send reset link
+      </SubmitButton>
     </form>
   );
 }
@@ -113,7 +117,7 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN_LENGTH}
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+        hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={state.fieldErrors?.password}
       />
       <Field
@@ -124,7 +128,9 @@ export function ResetPasswordForm() {
         required
         error={state.fieldErrors?.confirmPassword}
       />
-      <SubmitButton pendingLabel="Saving...">Save new password</SubmitButton>
+      <SubmitButton pendingLabel="Saving..." className="w-full sm:w-auto">
+        Save new password
+      </SubmitButton>
     </form>
   );
 }

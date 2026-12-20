@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { cleanText, hasVisibleText } from "@/lib/text";
+
 export const MESSAGE_MAX_LENGTH = 2000;
 
 /**
@@ -12,8 +14,8 @@ export function countCharacters(value: string): number {
 
 export const messageBodySchema = z
   .string({ error: "Write a message before sending." })
-  .trim()
-  .min(1, { error: "Write a message before sending." })
+  .transform((value) => cleanText(value, { multiline: true }).trim())
+  .refine(hasVisibleText, { error: "Write a message before sending." })
   .refine((value) => countCharacters(value) <= MESSAGE_MAX_LENGTH, {
     error: `Keep your message under ${MESSAGE_MAX_LENGTH} characters.`,
   });

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { cleanText, hasVisibleText } from "@/lib/text";
+
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 24;
 export const DISPLAY_NAME_MAX_LENGTH = 80;
@@ -49,11 +51,12 @@ export const usernameSchema = z
 
 export const displayNameSchema = z
   .string()
-  .trim()
-  .max(DISPLAY_NAME_MAX_LENGTH, {
+  // One line, single spaces, no hidden or direction-flipping characters.
+  .transform((value) => cleanText(value, { multiline: false }).replace(/\s+/g, " ").trim())
+  .refine((value) => Array.from(value).length <= DISPLAY_NAME_MAX_LENGTH, {
     error: `Use at most ${DISPLAY_NAME_MAX_LENGTH} characters.`,
   })
-  .transform((value) => (value === "" ? null : value));
+  .transform((value) => (hasVisibleText(value) ? value : null));
 
 export const createProfileSchema = z.object({
   username: usernameSchema,

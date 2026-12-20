@@ -10,7 +10,7 @@ import { cx } from "./ui";
 import { useBumpOnIncrease } from "./use-bump-on-increase";
 
 const itemStyles =
-  "flex min-h-12 items-center justify-between rounded-md px-3 font-bold transition-colors duration-(--duration-quick) hover:bg-sunk aria-[current=page]:text-mark";
+  "flex min-h-12 items-center justify-between rounded-md px-3 font-bold transition-colors duration-(--duration-quick) hover:bg-sunk aria-[current=page]:text-mark-ink";
 
 /**
  * Signed-in navigation below 640px. Rendered on the server like any Client
@@ -108,7 +108,7 @@ export function MobileMenu({
         inert={!open}
         data-open={open}
         className={cx(
-          "absolute inset-x-5 top-[calc(100%-0.25rem)] z-20 origin-top rounded-lg border border-edge bg-raised p-2 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.7)]",
+          "absolute inset-x-5 top-[calc(100%-0.25rem)] z-20 origin-top rounded-lg border border-edge bg-raised p-2 shadow-[0_16px_36px_-16px_rgb(0_0_0/0.22)] dark:shadow-[0_18px_40px_-12px_rgb(0_0_0/0.7)]",
           // Tailwind v4 writes translate and scale as their own properties, so
           // those are what transition. Reduced motion: a quicker fade only.
           "transition-[opacity,translate,scale,visibility] duration-(--duration-base) ease-(--ease-out-soft) motion-reduce:duration-(--duration-quick)",

@@ -6,6 +6,7 @@ import { signOut } from "@/features/auth/actions";
 import { Logo } from "./brand/logo";
 import { MobileMenu } from "./mobile-menu";
 import { PageTransition } from "./page-transition";
+import { ThemeToggle } from "./theme-toggle";
 import { UnreadBadge } from "./unread-badge";
 import { buttonStyles, compactButton, cx } from "./ui";
 
@@ -50,34 +51,38 @@ export function PublicHeader({
   return (
     <header style={headerAnchor} className={headerFrame}>
       <Wordmark />
-      {showAuthLinks ? (
-        <nav aria-label="Account" className="flex items-center gap-4 text-[0.96rem] sm:gap-6">
-          {/* Below 360px only the sign-up button fits; sign-up and the home page both link to sign-in. */}
-          <Link
-            href="/login"
-            className={cx(
-              navLink,
-              // A 44px tall touch target without moving the text.
-              "-my-2.5 py-2.5 whitespace-nowrap",
-              showCta ? "hidden min-[360px]:inline" : "inline",
-            )}
-          >
-            Sign in
-          </Link>
-          {showCta ? (
+      <div className="flex items-center gap-2 sm:gap-4">
+        <ThemeToggle />
+        {showAuthLinks ? (
+          <nav aria-label="Account" className="flex items-center gap-4 text-[0.96rem] sm:gap-6">
+            {/* On narrow phones only the sign-up button fits beside the theme
+                switch; sign-up and the home page both link to sign-in. */}
             <Link
-              href="/signup"
+              href="/login"
               className={cx(
-                quietCta ? buttonStyles.quiet : buttonStyles.primary,
-                compactButton,
-                "whitespace-nowrap",
+                navLink,
+                // A 44px tall touch target without moving the text.
+                "-my-2.5 py-2.5 whitespace-nowrap",
+                showCta ? "hidden min-[400px]:inline" : "inline",
               )}
             >
-              Create your link
+              Sign in
             </Link>
-          ) : null}
-        </nav>
-      ) : null}
+            {showCta ? (
+              <Link
+                href="/signup"
+                className={cx(
+                  quietCta ? buttonStyles.quiet : buttonStyles.primary,
+                  compactButton,
+                  "whitespace-nowrap",
+                )}
+              >
+                Create your link
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
+      </div>
     </header>
   );
 }
@@ -130,9 +135,13 @@ export function AppHeader({
             Sign out
           </button>
         </form>
+        <ThemeToggle className="-ml-2" />
       </nav>
 
-      <MobileMenu unreadCount={unreadCount ?? 0} current={current} />
+      <div className="flex items-center gap-2 sm:hidden">
+        <ThemeToggle />
+        <MobileMenu unreadCount={unreadCount ?? 0} current={current} />
+      </div>
     </header>
   );
 }

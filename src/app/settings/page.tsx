@@ -46,9 +46,7 @@ export default async function SettingsPage() {
         <div className="mt-8">
           <Section id="link-heading" title="Your link">
             <CopyLink url={shareUrl} />
-            <p className="text-[0.95rem] text-muted">
-              Your username, @{profile.username}, cannot be changed.
-            </p>
+            <p className="text-[0.95rem] text-muted">@{profile.username} is permanent</p>
           </Section>
 
           <Section id="pause-heading" title="Incoming messages">
@@ -64,8 +62,8 @@ export default async function SettingsPage() {
               />
               <span>
                 {profile.acceptingMessages
-                  ? "Your inbox is open. Anyone with your link can send you a message."
-                  : "Your inbox is paused. Your page tells visitors you are not accepting messages, and new submissions are refused."}
+                  ? "Open to new messages"
+                  : "Paused. Your page turns new messages away."}
               </span>
             </p>
             <PauseToggle accepting={profile.acceptingMessages} />
@@ -80,10 +78,7 @@ export default async function SettingsPage() {
               Signed in as{" "}
               <span className="font-bold break-all">{user.email ?? "your account"}</span>.
             </p>
-            <p className="text-[0.95rem] text-muted">
-              Deleting your account from the app is not available yet. Deleting an account removes
-              its profile and every message it received.
-            </p>
+            <p className="text-[0.95rem] text-muted">Account deletion is not available yet</p>
           </Section>
         </div>
       </PageShell>

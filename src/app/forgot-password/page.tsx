@@ -22,7 +22,7 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/f
               </Notice>
             </div>
           ) : null}
-          <Lede>Enter the email you signed up with and we will send you a reset link.</Lede>
+          <Lede>We will email you a reset link.</Lede>
           <ForgotPasswordForm />
         </div>
       </PageShell>
