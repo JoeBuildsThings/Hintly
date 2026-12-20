@@ -286,3 +286,17 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Reason:** on the live site at phone width the header wrapped, the first screen showed four buttons for two actions, and the example message, which explains the product fastest, sat below the fold. Scroll-triggered fades are excluded by the project owner's build rules and can leave content invisible to tools that capture pages without scrolling.
 
 **Trade-offs:** visitors on the home page reach sign-up only through the hero button. Desktop keeps the single 768px column.
+
+## ADR-029: Light theme by default, dark on request; shorter passwords; cleaner free text; SEO basics
+
+**Status:** Proposed (awaiting review). Supersedes the "dark is the only theme" part of ADR-026.
+
+**Theme:** light (warm paper `#f7f6f2`, ink `#1b1915`) is the default for everyone. A switch in every header stores `hintly-theme=dark` in `localStorage`; `/theme-init.js`, a tiny same-origin blocking script in `<head>`, sets `<html data-theme="dark">` before first paint, so there is no flash and no inline script (CSP `script-src 'self'` still holds). Tokens are semantic CSS variables overridden under `[data-theme="dark"]`; `mark-ink` is the amber used as text or rings (`#8f5a00` on light, 5.4:1; brand amber on dark). Switching reveals the new theme as a circle from the switch (View Transitions), instant under reduced motion. The proxy matcher now skips `.js` and `.xml` files so the script and sitemap never wait on a session refresh. Trade-off: the theme does not follow the operating system setting, by the owner's choice.
+
+**Passwords:** the minimum is 6 characters in the app, matching the hosted Supabase setting, at the owner's request. NIST SP 800-63B-4 recommends 15 for password-only accounts; the existing per-account, per-device and per-network sign-in limits are the compensating control. Revisit when breached-password checks or a second factor become available.
+
+**Free text:** messages and display names are NFC-normalised; control characters and bidirectional override or isolate characters (U+202A to U+202E, U+2066 to U+2069) are removed; text that draws nothing (only whitespace or zero-width characters) is rejected as empty. Emoji sequences are untouched. Validation runs in the shared Zod schemas at every server boundary.
+
+**SEO:** `robots.ts` (account routes disallowed), `sitemap.ts` (home, sign-up, privacy, sign-in), a build-time Open Graph image, `metadataBase`, per-page descriptions and canonical URLs. Personal links `/u/...` stay `noindex` and are not listed, but are not disallowed in robots so crawlers can read the `noindex`.
+
+**Motion added:** the sent note folds away before the confirmation rises in; ticks draw themselves (copy and send); the empty-inbox pulse is now a static dot. No scroll-triggered motion.

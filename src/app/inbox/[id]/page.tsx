@@ -39,21 +39,30 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
         <Link href="/inbox" className={cx("text-[0.95rem]", mutedLinkStyles)}>
           Back to inbox
         </Link>
-        <article className="mt-8">
+        {/* The message is the moment of the page: a note on its own sheet,
+            with the amber fold mark from the logo along its edge. */}
+        <article className="settle relative mt-6 overflow-hidden rounded-2xl border border-line bg-raised px-6 py-7 shadow-[0_1px_0_rgb(0_0_0/0.03),0_12px_32px_-20px_rgb(0_0_0/0.25)] sm:px-10 sm:py-10 dark:shadow-none">
+          <span
+            aria-hidden="true"
+            className="absolute top-0 bottom-0 left-0 w-[3px] origin-top animate-grow-y bg-mark [animation-delay:160ms]"
+          />
           <h1 className="sr-only">Anonymous message</h1>
           {/* Rendered as text by React: never as HTML or Markdown. */}
           {/* Paired with the inbox row of the same name (see the inbox list). */}
           <ViewTransition name={`msg-${message.id}`} share="message-morph" default="none">
-            <p className="max-w-[62ch] font-display text-[1.4rem] leading-[1.5] font-medium tracking-[-0.01em] whitespace-pre-line text-pretty break-words sm:text-[1.6rem]">
+            <p className="max-w-[62ch] font-display text-[1.45rem] leading-[1.45] font-medium tracking-[-0.01em] whitespace-pre-line text-pretty break-words sm:text-[1.75rem]">
               {message.body}
             </p>
           </ViewTransition>
-          <p className="mt-6 text-[0.95rem] text-muted">
-            Received <time dateTime={message.createdAt}>{relativeTime(message.createdAt)}</time>.
-            Sender not shown.
+          <p className="mt-6 text-[0.92rem] text-muted">
+            <time dateTime={message.createdAt}>{relativeTime(message.createdAt)}</time>
+            <span aria-hidden="true" className="px-2 text-edge">
+              /
+            </span>
+            Sender hidden
           </p>
         </article>
-        <div className="mt-10 border-t border-line pt-6">
+        <div className="mt-6">
           <DeleteMessage id={message.id} />
         </div>
       </PageShell>

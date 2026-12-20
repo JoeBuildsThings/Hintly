@@ -23,7 +23,7 @@ export const buttonStyles = {
   primary: `${buttonBase} bg-ink text-paper hover:bg-[color-mix(in_oklab,var(--color-ink),var(--color-mark)_18%)]`,
   quiet: `${buttonBase} border border-line bg-transparent text-ink hover:border-edge hover:bg-raised`,
   danger: `${buttonBase} border border-danger/45 bg-transparent text-danger hover:border-danger hover:bg-danger/10`,
-  link: "font-bold text-ink underline decoration-mark/45 decoration-2 underline-offset-[5px] transition-[text-decoration-color,color] duration-(--duration-quick) hover:decoration-mark",
+  link: "font-bold text-ink underline decoration-edge/60 decoration-2 underline-offset-[5px] transition-[text-decoration-color,color] duration-(--duration-quick) hover:decoration-ink",
 } as const;
 
 /** Secondary link: muted until hovered. */
@@ -45,7 +45,7 @@ export function PageTitle({ children, className }: { children: ReactNode; classN
   return (
     <h1
       className={cx(
-        "font-display text-[2.3rem] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance sm:text-[3rem]",
+        "font-display text-[2.3rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-[3rem]",
         className,
       )}
     >

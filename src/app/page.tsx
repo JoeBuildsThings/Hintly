@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
 import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
@@ -8,6 +9,8 @@ const steps = [
   { title: "Share it", body: "In your bio, a story or a group chat." },
   { title: "Read what arrives", body: "In a private inbox only you can open." },
 ];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (
@@ -20,7 +23,7 @@ export default function Home() {
               in one short cascade. */}
           <h1
             id="hero-heading"
-            className="settle max-w-[13ch] font-display text-[clamp(2.3rem,9.6vw,4.6rem)] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance"
+            className="settle max-w-[13ch] font-display text-[clamp(2.3rem,9.6vw,4.6rem)] leading-[0.98] font-bold tracking-[-0.045em] text-balance"
           >
             Let people tell you what they really think.
           </h1>
@@ -40,7 +43,7 @@ export default function Home() {
                   className="absolute top-4 bottom-4 left-0 w-[3px] origin-top animate-[grow-y_520ms_var(--ease-out-soft)_600ms_both] rounded-full bg-mark"
                 />
                 <p className="text-[0.84rem] text-muted">
-                  <span className="font-bold text-mark">New</span>
+                  <span className="font-bold text-mark-ink">New</span>
                   <span aria-hidden="true" className="px-2 text-edge">
                     /
                   </span>
@@ -85,7 +88,7 @@ export default function Home() {
               >
                 <span
                   aria-hidden="true"
-                  className="w-5 shrink-0 font-display text-[1.4rem] leading-none font-extrabold text-mark tabular-nums sm:block sm:text-[1.8rem]"
+                  className="w-5 shrink-0 font-display text-[1.4rem] leading-none font-bold text-mark-ink tabular-nums sm:block sm:text-[1.8rem]"
                 >
                   {index + 1}
                 </span>

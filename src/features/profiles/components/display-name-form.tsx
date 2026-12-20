@@ -19,7 +19,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
         label="Display name"
         maxLength={DISPLAY_NAME_MAX_LENGTH}
         defaultValue={state.values?.displayName ?? current ?? ""}
-        hint="Optional. Shown on your public page. Leave empty to show only your username."
+        hint="Optional. Shown on your public page"
         error={state.fieldErrors?.displayName}
       />
       <div className="flex items-center gap-4">

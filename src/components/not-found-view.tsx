@@ -27,8 +27,7 @@ export function NotFoundView({
     <PageShell>
       <div className="settle pt-6 sm:pt-12">
         <Logo variant="symbol" tone="mono" className="h-12 w-auto text-line sm:h-14" />
-        <p className="mt-8 font-display text-[0.95rem] font-bold text-muted">Error 404</p>
-        <PageTitle className="mt-2 max-w-[18ch]">{title}</PageTitle>
+        <PageTitle className="mt-8 max-w-[18ch]">{title}</PageTitle>
         <Lede>{children}</Lede>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">{actions}</div>
       </div>

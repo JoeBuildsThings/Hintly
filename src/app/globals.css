@@ -1,29 +1,37 @@
 @import "tailwindcss";
 
 /*
- * Hintly design tokens. Dark is the only theme: warm graphite with an amber
- * accent. Mark is the brand amber from the Hintly logo (see
- * components/brand/logo-geometry.json). Names are semantic (paper = page background, ink = main text,
- * mark = accent) so components never mention a raw colour.
+ * Hintly design tokens. Light is the default theme: warm paper and ink with
+ * the brand amber. Dark (warm graphite) applies when <html data-theme="dark">,
+ * set before first paint by /theme-init.js from the visitor's saved choice.
+ * Names are semantic (paper = page background, ink = main text, mark = the
+ * amber fill, mark-ink = amber used as text or a ring) so components never
+ * mention a raw colour or a theme.
  *
- * Contrast on paper (WCAG): ink 16.4:1, muted 7.4:1, mark 10.1:1, danger 7.7:1;
- * on-mark text on mark 9.7:1; control edges 3.6:1 (WCAG 1.4.11).
+ * Light contrast on paper (WCAG): ink 16.2:1, muted 6.5:1, mark-ink 5.4:1,
+ * danger 6.0:1, control edges 3.4:1; on-mark text on mark 9.7:1.
+ * Dark contrast on paper: ink 16.4:1, muted 7.4:1, mark 10.1:1, danger 7.7:1,
+ * control edges 3.6:1.
  */
 @theme {
-  --color-paper: #121110;
-  --color-raised: #1a1917;
-  --color-sunk: #0d0c0b;
-  --color-line: #2e2b27;
-  --color-edge: #726c62;
-  --color-ink: #f3efe6;
-  --color-muted: #a8a196;
+  --color-paper: #f7f6f2;
+  --color-raised: #ffffff;
+  --color-sunk: #efede7;
+  --color-line: #e3e0d8;
+  --color-edge: #8c8579;
+  --color-ink: #1b1915;
+  --color-muted: #5e584e;
   --color-mark: #f1b241;
+  --color-mark-ink: #8f5a00;
   --color-on-mark: #1d1406;
-  --color-danger: #ff7f70;
+  --color-danger: #b3261e;
 
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* `dark:` utilities follow the chosen theme, not the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * Motion. One easing family, a few durations. Every animation moves only
@@ -118,6 +126,32 @@
   }
 }
 
+/* A written note folds over and slips away after it is sent. */
+@keyframes fold-away {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  45% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(58deg) scaleY(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(72deg) translateY(-72px) scale(0.55);
+  }
+}
+
+/* A tick that draws itself (paths use pathLength="1"). */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -151,8 +185,21 @@
 }
 
 @layer base {
-  html {
+  :root[data-theme="dark"] {
     color-scheme: dark;
+    --color-paper: #121110;
+    --color-raised: #1a1917;
+    --color-sunk: #0d0c0b;
+    --color-line: #2e2b27;
+    --color-edge: #726c62;
+    --color-ink: #f3efe6;
+    --color-muted: #a8a196;
+    --color-mark-ink: #f1b241;
+    --color-danger: #ff7f70;
+  }
+
+  html {
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
     background: var(--color-paper);
   }
@@ -173,7 +220,7 @@
 
   /* One focus ring everywhere: amber, offset, never removed without a replacement. */
   :focus-visible {
-    outline: 2px solid var(--color-mark);
+    outline: 2px solid var(--color-mark-ink);
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -198,6 +245,17 @@
   .enter {
     animation: var(--animate-rise);
     animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+  }
+
+  .fold-away {
+    transform-origin: 50% 0;
+    animation: fold-away 680ms var(--ease-in-soft) both;
+  }
+
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw 360ms var(--ease-out-soft) both;
+    animation-delay: var(--draw-delay, 0ms);
   }
 
   .skeleton {
@@ -267,6 +325,21 @@
 }
 
 /*
+ * Theme switch (ThemeToggle): the whole page is captured once and the new
+ * theme is revealed by a growing circle animated from script. Named parts
+ * (the pinned header, message rows) join the root snapshot for this one
+ * transition so the reveal covers everything evenly.
+ */
+html[data-theme-switch] * {
+  view-transition-name: none !important;
+}
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/*
  * Reduced motion: a second tier, not an off switch. Spatial movement goes
  * (no rising, settling, scaling, sliding or morphing); opacity changes stay
  * short where they explain what changed; loading states stay visible.
@@ -307,6 +380,18 @@
     from,
     to {
       opacity: 0;
+    }
+  }
+  /* The sent note simply fades; the tick appears already drawn. */
+  @keyframes fold-away {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes draw {
+    from,
+    to {
+      stroke-dashoffset: 0;
     }
   }
   /* Loading stays visible: placeholders hold still, the spinner pulses. */

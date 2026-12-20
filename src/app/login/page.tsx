@@ -5,7 +5,11 @@ import { Notice, PageTitle, TextLink } from "@/components/ui";
 import { SignInForm } from "@/features/auth/components/auth-forms";
 import { safeNextPath } from "@/lib/security/safe-redirect";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to read the anonymous messages people sent to your Hintly link.",
+  alternates: { canonical: "/login" },
+};
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;

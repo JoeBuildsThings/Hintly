@@ -50,11 +50,12 @@ describe("messageBodySchema", () => {
 });
 
 describe("auth schemas", () => {
-  it("normalises email and requires 10+ character passwords", () => {
+  it("normalises email and requires 6+ character passwords", () => {
     expect(
       signUpSchema.parse({ email: " Joe@Example.COM ", password: "long enough pw" }).email,
     ).toBe("joe@example.com");
     expect(newPasswordSchema.safeParse("short").success).toBe(false);
+    expect(newPasswordSchema.safeParse("sixsix").success).toBe(true);
   });
 
   it("rejects passwords over 72 bytes", () => {

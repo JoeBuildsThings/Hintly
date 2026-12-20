@@ -28,9 +28,10 @@ export function OnboardingForm({ linkPrefix }: { linkPrefix: string }) {
         defaultValue={state.values?.username}
         hint={
           <>
-            Your link will be <span className="font-bold text-ink">{linkPrefix}yourname</span>.{" "}
-            {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or underscores. You
-            cannot change it later.
+            <span className="font-bold text-ink">{linkPrefix}yourname</span>
+            <span className="block">
+              {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or underscores
+            </span>
           </>
         }
         error={state.fieldErrors?.username}
@@ -41,10 +42,12 @@ export function OnboardingForm({ linkPrefix }: { linkPrefix: string }) {
         maxLength={DISPLAY_NAME_MAX_LENGTH}
         autoComplete="nickname"
         defaultValue={state.values?.displayName}
-        hint="Shown on your public page, above the message box."
+        hint="Shown above your message box"
         error={state.fieldErrors?.displayName}
       />
-      <SubmitButton pendingLabel="Saving...">Create my link</SubmitButton>
+      <SubmitButton pendingLabel="Saving..." className="w-full sm:w-auto">
+        Create my link
+      </SubmitButton>
     </form>
   );
 }
