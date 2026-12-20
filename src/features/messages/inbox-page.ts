@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { InboxCursor } from "./inbox-cursor";
+import type { InboxFilter } from "./inbox-filter";
 
 export const INBOX_PAGE_SIZE = 30;
 
@@ -37,16 +38,23 @@ export function toInboxMessage(row: Row): InboxMessage {
  * recipient, and the explicit recipient filter keeps the plan on the
  * (recipient_id, created_at) index. The cursor must come from
  * parseInboxCursor, which validates both parts; they are also quoted here.
+ * The "unread" filter keeps only rows with no read_at, which the partial
+ * unread index serves.
  */
 export async function fetchInboxPage(
   client: SupabaseClient<Database>,
   recipientId: string,
   cursor?: InboxCursor | null,
+  filter: InboxFilter = "all",
 ): Promise<InboxPage> {
   let query = client
     .from("messages")
     .select("id, body, created_at, read_at")
-    .eq("recipient_id", recipientId)
+    .eq("recipient_id", recipientId);
+  if (filter === "unread") {
+    query = query.is("read_at", null);
+  }
+  query = query
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(INBOX_PAGE_SIZE + 1);
