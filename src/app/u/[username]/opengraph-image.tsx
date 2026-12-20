@@ -2,6 +2,7 @@ import { monogram } from "@/features/profiles/monogram";
 import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 import { OG_COLORS, OG_SIZE, genericPreview, renderPreview } from "@/lib/og/kit";
+import { headlineSize, previewDisplayName } from "@/lib/og/text";
 
 export const alt = "Send an anonymous message on Hintly";
 export const size = OG_SIZE;
@@ -37,9 +38,11 @@ export default async function ProfilePreview({
   const profile = await lookup((await params).username);
   if (!profile) return genericPreview(CACHE);
 
-  const { username, displayName } = profile;
-  // Long names shrink so "Send @name" stays on the card.
-  const headline = username.length > 16 ? 68 : 84;
+  const { username } = profile;
+  // Only text the bundled font covers, so rendering never fetches glyphs or
+  // emoji from a third party; otherwise the card shows the username alone.
+  const displayName = previewDisplayName(profile.displayName);
+  const headline = headlineSize(username);
   return renderPreview(
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
