@@ -26,6 +26,17 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/u/${username}`);
   await expect(visitor.getByRole("heading", { name: `@${username}` })).toBeVisible();
+  // Openers fill an empty box, step aside while typing, and return when cleared.
+  const box = visitor.getByLabel(`Your message to @${username}`);
+  const openers = visitor.getByRole("group", { name: "Message openers" });
+  await expect(openers.getByRole("button")).toHaveCount(4);
+  await openers.getByRole("button", { name: "First impression:" }).click();
+  await expect(box).toHaveValue("First impression: ");
+  await expect(box).toBeFocused();
+  await expect(openers).toHaveCount(0);
+  await box.fill("");
+  await expect(openers).toBeVisible();
+
   const body = `<img src=x onerror=alert(1)> Thanks for the talk ${stamp}`;
   await visitor.getByLabel(`Your message to @${username}`).fill(body);
   await visitor.getByRole("button", { name: "Send anonymously" }).click();

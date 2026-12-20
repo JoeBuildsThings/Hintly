@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
-import { Callout } from "@/components/ui";
 import { ComposeForm } from "@/features/messages/components/compose-form";
+import { SendCard, SendCardHeader } from "@/features/messages/components/send-card";
 import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 
@@ -35,32 +35,24 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
     <>
       <PublicHeader quietCta />
       <PageShell>
-        <p className="text-[1.02rem] text-muted">Send an anonymous message to</p>
-        {/* Usernames run to 24 characters. The size shrinks with the name's
-            length (0.62em is a typical Bricolage ExtraBold glyph) so most
-            names stay on one line on any screen; break-words remains the
-            fallback for unusually wide names. */}
-        <h1
-          className="mt-1 font-display leading-[0.95] font-bold tracking-[-0.045em] break-words"
-          style={{
-            fontSize: `max(1.1rem, min(clamp(2.6rem, 11vw, 5.2rem), calc((min(100vw, 48rem) - 2.5rem) / ${(profile.username.length + 1) * 0.62})))`,
-          }}
-        >
-          @{profile.username}
-        </h1>
-        {profile.displayName ? (
-          <p className="mt-3 text-[1.15rem] font-bold">{profile.displayName}</p>
-        ) : null}
-
+        <p className="mb-4 text-[1.02rem] text-muted">Send an anonymous message to</p>
         {profile.acceptingMessages ? (
-          <ComposeForm username={profile.username} />
+          <ComposeForm
+            username={profile.username}
+            header={
+              <SendCardHeader username={profile.username} displayName={profile.displayName} />
+            }
+          />
         ) : (
-          <Callout tone="line" className="mt-10 max-w-[52ch]">
-            <p className="font-bold">This inbox is paused.</p>
-            <p className="mt-1 text-muted">
-              @{profile.username} is not accepting new messages right now. Try again later.
-            </p>
-          </Callout>
+          <SendCard className="max-w-2xl">
+            <SendCardHeader username={profile.username} displayName={profile.displayName} />
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="font-bold">This inbox is paused.</p>
+              <p className="mt-1 text-muted">
+                @{profile.username} is not accepting new messages right now. Try again later.
+              </p>
+            </div>
+          </SendCard>
         )}
       </PageShell>
       <SiteFooter />
