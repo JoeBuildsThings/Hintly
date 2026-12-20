@@ -6,11 +6,11 @@ import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
 export default function InboxLoading() {
   return (
     <>
-      <AppHeader current="inbox" />
-      <PageShell placeholder>
+      <AppHeader current="inbox" wide />
+      <PageShell placeholder width="wide">
         <InboxSkeleton />
       </PageShell>
-      <SiteFooter />
+      <SiteFooter wide />
     </>
   );
 }

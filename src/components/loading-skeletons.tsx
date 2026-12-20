@@ -21,11 +21,17 @@ export function InboxSkeleton() {
       <LoadingStatus label="Loading your inbox" />
       <PageTitle>Inbox</PageTitle>
       <div aria-hidden="true" className="skeleton-group">
-        <div className="mt-8 border-y border-line py-5">
-          <Skeleton className="mb-3 h-4 w-16" />
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mt-8 overflow-hidden rounded-card border border-line">
+          <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+            <Skeleton className="size-10 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3.5 w-48 max-w-full" />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-5 sm:px-6 sm:py-6">
             <Skeleton className="h-7 w-64 max-w-full" />
-            <Skeleton className="h-11 w-28 rounded-[10px]" />
+            <Skeleton className="h-11 w-28 rounded-control" />
           </div>
         </div>
         <div className="mt-10 flex items-center justify-between gap-6">
@@ -35,12 +41,17 @@ export function InboxSkeleton() {
             <Skeleton className="h-5 w-14" />
           </div>
         </div>
-        <ul className="mt-4 divide-y divide-line">
-          {["w-11/12", "w-2/3", "w-10/12", "w-1/2"].map((width) => (
-            <li key={width} className="py-5 pl-5">
-              <Skeleton className={`h-5 ${width}`} />
-              <Skeleton className="mt-2.5 h-5 w-1/3" />
-              <Skeleton className="mt-3 h-3.5 w-16" />
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {["w-11/12", "w-2/3", "w-10/12"].map((width) => (
+            <li key={width} className="overflow-hidden rounded-card border border-line">
+              <div className="flex justify-between px-5 py-3 sm:px-6">
+                <Skeleton className="h-5 w-12 rounded-full" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <div className="min-h-28 border-t border-line px-5 py-5 sm:px-6 sm:py-6">
+                <Skeleton className={`h-5 ${width}`} />
+                <Skeleton className="mt-2.5 h-5 w-1/2" />
+              </div>
             </li>
           ))}
         </ul>
@@ -61,7 +72,7 @@ export function SettingsSkeleton() {
             <div className="space-y-3">
               <Skeleton className="h-5 w-full max-w-md" />
               <Skeleton className="h-5 w-2/3 max-w-sm" />
-              <Skeleton className="h-11 w-40 rounded-[10px]" />
+              <Skeleton className="h-11 w-40 rounded-control" />
             </div>
           </div>
         ))}

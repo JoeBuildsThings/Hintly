@@ -1,10 +1,10 @@
-/** Width of the text block on the 1080px story (1080 less 100 on each side). */
-export const STORY_TEXT_WIDTH = 880;
-/** Height the message may fill on the 1920px story. */
-export const STORY_TEXT_HEIGHT = 1100;
+/** Width of the text inside the story card's amber body (900 less 70 each side). */
+export const STORY_TEXT_WIDTH = 760;
+/** Height the message may fill inside that body on the 1920px story. */
+export const STORY_TEXT_HEIGHT = 1000;
 export const STORY_LINE_HEIGHT = 1.18;
 
-const SIZES = Array.from({ length: (96 - 44) / 4 + 1 }, (_, index) => 96 - index * 4);
+const SIZES = Array.from({ length: (88 - 40) / 4 + 1 }, (_, index) => 88 - index * 4);
 
 type Measure = (text: string) => number;
 
@@ -73,8 +73,8 @@ function withEllipsis(line: string, maxWidth: number, measure: Measure): string 
 }
 
 /**
- * Picks the largest size (96 down to 44) at which the message fits the story,
- * and its lines. If it does not fit even at 44, the last line ends with "…".
+ * Picks the largest size (88 down to 40) at which the message fits the story,
+ * and its lines. If it does not fit even at 40, the last line ends with "…".
  */
 export function fitStory(
   text: string,
@@ -91,5 +91,5 @@ export function fitStory(
       return { size, lines: kept };
     }
   }
-  return { size: 44, lines: [] };
+  return { size: 40, lines: [] };
 }

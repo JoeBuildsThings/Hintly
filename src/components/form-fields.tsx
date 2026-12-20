@@ -12,9 +12,9 @@ import { cx } from "./ui";
 const fieldBase =
   "block w-full border border-edge bg-sunk text-ink caret-mark-ink placeholder:text-muted/80 hover:border-muted focus:border-mark-ink focus:bg-raised focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-mark)_22%,transparent)] focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-danger)_22%,transparent)]";
 
-export const inputStyles = `${fieldBase} rounded-[10px] px-3.5 py-2.5 text-[1rem]`;
+export const inputStyles = `${fieldBase} rounded-control px-3.5 py-2.5 text-[1rem]`;
 
-export const textareaStyles = `${fieldBase} resize-y rounded-[14px] px-4 py-3.5 text-[1.1rem] leading-relaxed`;
+export const textareaStyles = `${fieldBase} resize-y rounded-control px-4 py-3.5 text-[1.1rem] leading-relaxed`;
 
 type FieldProps = {
   name: string;

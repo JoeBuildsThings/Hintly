@@ -16,8 +16,15 @@ import { buttonStyles, compactButton, cx } from "./ui";
  */
 const headerAnchor = { viewTransitionName: "site-header" } as CSSProperties;
 
-const headerFrame =
-  "mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-5 sm:px-8";
+/** Page widths. Header, content and footer share one, so their edges line up. */
+export const frameWidth = {
+  narrow: "mx-auto w-full max-w-3xl px-5 sm:px-8",
+  wide: "mx-auto w-full max-w-5xl px-5 sm:px-8",
+} as const;
+
+function headerFrame(wide: boolean) {
+  return cx(frameWidth[wide ? "wide" : "narrow"], "flex items-center justify-between gap-4 py-5");
+}
 
 /** The brand lockup, linking home. Size it by height; the width follows. */
 function Wordmark() {
@@ -25,7 +32,7 @@ function Wordmark() {
     <Link
       href="/"
       aria-label="Hintly home"
-      className="-m-1.5 rounded-md p-1.5 text-ink transition-opacity duration-(--duration-quick) hover:opacity-80"
+      className="-m-1.5 rounded-control p-1.5 text-ink transition-opacity duration-(--duration-quick) hover:opacity-80"
     >
       <Logo className="h-[22px] w-auto sm:h-6" />
     </Link>
@@ -41,15 +48,18 @@ export function PublicHeader({
   showAuthLinks = true,
   quietCta = false,
   showCta = true,
+  wide = false,
 }: {
   showAuthLinks?: boolean;
+  /** Match a page that uses the wide frame. */
+  wide?: boolean;
   /** Use on pages whose own primary action should stand out, such as the send page. */
   quietCta?: boolean;
   /** Hide the sign-up button where the page already leads with it (the home page). */
   showCta?: boolean;
 }) {
   return (
-    <header style={headerAnchor} className={headerFrame}>
+    <header style={headerAnchor} className={headerFrame(wide)}>
       <Wordmark />
       <div className="flex items-center gap-2 sm:gap-4">
         <ThemeToggle />
@@ -91,8 +101,11 @@ export function PublicHeader({
 export function AppHeader({
   unreadCount,
   current,
+  wide = false,
 }: {
   unreadCount?: number;
+  /** Match a page that uses the wide frame. */
+  wide?: boolean;
   /** The section being shown, marked for sighted and screen-reader users. */
   current?: "inbox" | "settings";
 }) {
@@ -116,7 +129,7 @@ export function AppHeader({
   return (
     // z-30: the menu panel must paint above the animated <main>, even if the
     // view-transition name makes the header its own stacking context.
-    <header style={headerAnchor} className={cx(headerFrame, "relative z-30")}>
+    <header style={headerAnchor} className={cx(headerFrame(wide), "relative z-30")}>
       <Wordmark />
 
       <nav aria-label="Main" className="hidden items-center gap-6 text-[0.96rem] sm:flex">
@@ -149,29 +162,47 @@ export function AppHeader({
 export function PageShell({
   children,
   placeholder = false,
+  width = "narrow",
 }: {
   children: ReactNode;
   /** Set by loading.tsx: the skeleton fades in and out without moving. */
   placeholder?: boolean;
+  /**
+   * narrow: reading pages. wide: grids such as the inbox. stage: pages built
+   * on a full-width Stage, which set their own inner widths.
+   */
+  width?: "narrow" | "wide" | "stage";
 }) {
   return (
     <PageTransition variant={placeholder ? "placeholder" : "page"}>
-      <main id="main" className="mx-auto w-full max-w-3xl px-5 pt-4 pb-24 sm:px-8 sm:pt-10">
+      <main
+        id="main"
+        className={cx(
+          "pb-24",
+          width === "stage" ? "w-full pt-2 sm:pt-4" : cx(frameWidth[width], "pt-4 sm:pt-10"),
+        )}
+      >
         {children}
       </main>
     </PageTransition>
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
-    <footer className="mx-auto w-full max-w-3xl px-5 pb-12 sm:px-8">
+    <footer className={cx(frameWidth[wide ? "wide" : "narrow"], "pb-12")}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 text-[0.9rem] text-muted">
         <p className="flex items-center gap-3">
           <Logo variant="symbol" className="h-5 w-auto text-ink" />
           Anonymous to the person you write to.
         </p>
-        <Link href="/privacy" className={cx(navLink, "font-normal text-muted hover:text-ink")}>
+        <Link
+          href="/privacy"
+          className={cx(
+            navLink,
+            "inline-flex min-h-11 items-center font-normal text-muted hover:text-ink",
+          )}
+        >
           How anonymity works
         </Link>
       </div>

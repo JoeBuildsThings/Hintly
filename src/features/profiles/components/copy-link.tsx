@@ -8,6 +8,8 @@ import { buttonStyles, cx } from "@/components/ui";
 export function CopyLink({ url, emphasis = false }: { url: string; emphasis?: boolean }) {
   const [copied, setCopied] = useState(false);
   const display = url.replace(/^https?:\/\//, "");
+  // Wrap after "/u/" rather than inside the name.
+  const split = display.lastIndexOf("/u/") + 3;
 
   async function copy() {
     try {
@@ -24,11 +26,19 @@ export function CopyLink({ url, emphasis = false }: { url: string; emphasis?: bo
       <a
         href={url}
         className={cx(
-          "font-display font-bold tracking-[-0.02em] break-all underline decoration-mark-ink/50 decoration-2 underline-offset-[7px] transition-[text-decoration-color] duration-(--duration-quick) hover:decoration-mark-ink",
+          "font-display font-bold tracking-[-0.02em] [overflow-wrap:anywhere] underline decoration-mark-ink/50 decoration-2 underline-offset-[7px] transition-[text-decoration-color] duration-(--duration-quick) hover:decoration-mark-ink",
           emphasis ? "text-[1.5rem] sm:text-[1.8rem]" : "text-[1.15rem]",
         )}
       >
-        {display}
+        {split > 2 ? (
+          <>
+            {display.slice(0, split)}
+            <wbr />
+            {display.slice(split)}
+          </>
+        ) : (
+          display
+        )}
       </a>
       <button
         type="button"

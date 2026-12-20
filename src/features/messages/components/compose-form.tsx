@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 
+import { CardBody, LockIcon } from "@/components/hintly-card";
 import { SubmitButton } from "@/components/submit-button";
 import { Notice, buttonStyles, cx } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
@@ -81,45 +82,50 @@ function ComposeRound({
 
   if (sent) {
     return (
-      <SendCard className="max-w-2xl">
+      <SendCard>
         {header}
-        <div ref={successRef} tabIndex={-1} className="relative mt-8 focus:outline-none">
-          {/* The note just written folds over and slips away (decorative). */}
-          <div
-            aria-hidden="true"
-            className="fold-away pointer-events-none absolute inset-x-0 top-0 h-44 rounded-[12px] border border-edge bg-raised p-5"
-          >
-            <span className="block h-2.5 w-4/5 rounded-full bg-line" />
-            <span className="mt-3 block h-2.5 w-3/5 rounded-full bg-line" />
-            <span className="mt-3 block h-2.5 w-2/3 rounded-full bg-line" />
-          </div>
-          <div className="enter space-y-5 [--i:7]">
-            <div className="flex items-start gap-4">
-              <SentMark />
-              <p
-                role="status"
-                className="min-w-0 font-display text-[1.6rem] leading-tight font-bold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
-              >
-                Sent. Your message is in @{username}&rsquo;s inbox.
-              </p>
+        <CardBody tone="tint">
+          <div ref={successRef} tabIndex={-1} className="relative focus:outline-none">
+            {/* The note just written folds over and slips away (decorative). */}
+            <div
+              aria-hidden="true"
+              className="fold-away pointer-events-none absolute inset-x-0 top-0 h-40 rounded-control border border-edge/40 bg-raised p-5"
+            >
+              <span className="block h-2.5 w-4/5 rounded-full bg-line" />
+              <span className="mt-3 block h-2.5 w-3/5 rounded-full bg-line" />
+              <span className="mt-3 block h-2.5 w-2/3 rounded-full bg-line" />
             </div>
-            <p className="text-muted">They will not see your name or account.</p>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <button type="button" className={buttonStyles.quiet} onClick={onWriteAnother}>
-                Write another message
-              </button>
-              <Link href="/signup" className={buttonStyles.link}>
-                Get your own link
-              </Link>
+            <div className="enter space-y-5 [--i:7]">
+              <div className="flex items-start gap-4">
+                <SentMark />
+                <p
+                  role="status"
+                  className="min-w-0 font-display text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
+                >
+                  Sent. Your message is in @{username}&rsquo;s inbox.
+                </p>
+              </div>
+              <p className="text-muted">They will not see your name or account.</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button type="button" className={buttonStyles.quiet} onClick={onWriteAnother}>
+                  Write another message
+                </button>
+                <Link
+                  href="/signup"
+                  className={cx(buttonStyles.link, "inline-flex min-h-11 items-center")}
+                >
+                  Get your own link
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </CardBody>
       </SendCard>
     );
   }
 
   return (
-    <form action={action} className="max-w-2xl space-y-4">
+    <form action={action} className="space-y-4">
       <input type="hidden" name="username" value={username} />
       {/* Honeypot: hidden from people and screen readers, filled by some bots. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -131,63 +137,74 @@ function ComposeRound({
 
       <SendCard>
         {header}
+        <CardBody tone="tint">
+          <label htmlFor="body" className="sr-only">
+            Your message to @{username}
+          </label>
+          <textarea
+            ref={textareaRef}
+            id="body"
+            name="body"
+            required
+            rows={4}
+            defaultValue={state.values?.body}
+            placeholder={`Write something for @${username}...`}
+            onChange={(event) => setLength(countCharacters(event.target.value))}
+            aria-invalid={bodyError || over ? true : undefined}
+            aria-describedby="body-count body-help"
+            className="block w-full resize-y bg-transparent font-display text-[1.3rem] leading-snug font-semibold tracking-[-0.01em] text-ink caret-mark-ink placeholder:font-medium placeholder:text-muted focus:outline-none"
+          />
 
-        <label htmlFor="body" className="sr-only">
-          Your message to @{username}
-        </label>
-        <textarea
-          ref={textareaRef}
-          id="body"
-          name="body"
-          required
-          rows={6}
-          defaultValue={state.values?.body}
-          placeholder={`Write something for @${username}...`}
-          onChange={(event) => setLength(countCharacters(event.target.value))}
-          aria-invalid={bodyError || over ? true : undefined}
-          aria-describedby="body-count body-help"
-          className="mt-5 block w-full resize-y bg-transparent text-[1.15rem] leading-relaxed text-ink caret-mark-ink placeholder:text-muted/80 focus:outline-none"
-        />
+          {length === 0 ? (
+            <div role="group" aria-label="Message openers" className="mt-4 flex flex-wrap gap-2">
+              {OPENERS.map((opener) => (
+                <button
+                  key={opener}
+                  type="button"
+                  onClick={() => applyOpener(opener)}
+                  className="min-h-11 cursor-pointer rounded-full bg-raised px-4 text-[0.92rem] font-bold text-ink shadow-[0_2px_0_0_rgb(27_25_21/0.12)] transition-[translate,box-shadow] duration-(--duration-quick) hover:shadow-[0_3px_0_0_rgb(27_25_21/0.2)] motion-safe:hover:-translate-y-px"
+                >
+                  {opener}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-        {length === 0 ? (
-          <div role="group" aria-label="Message openers" className="mt-4 flex flex-wrap gap-2">
-            {OPENERS.map((opener) => (
-              <button
-                key={opener}
-                type="button"
-                onClick={() => applyOpener(opener)}
-                className="min-h-11 cursor-pointer rounded-full border border-line px-4 text-[0.92rem] font-bold text-muted hover:border-edge hover:text-ink"
-              >
-                {opener}
-              </button>
-            ))}
-          </div>
-        ) : null}
+          {bodyError ? (
+            <p role="alert" className="mt-4 text-[0.95rem] font-bold text-danger">
+              {bodyError}
+            </p>
+          ) : null}
 
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-3">
-          <p id="body-help" className="text-[0.92rem] text-muted">
-            They won&rsquo;t see who you are.
+          <p className="mt-4 flex justify-end">
+            <span
+              id="body-count"
+              className={cx(
+                "font-display text-[0.9rem] tabular-nums transition-colors duration-(--duration-base)",
+                over ? "font-bold text-danger" : "text-muted",
+              )}
+            >
+              {over
+                ? `${(length - MESSAGE_MAX_LENGTH).toLocaleString("en")} over`
+                : `${(MESSAGE_MAX_LENGTH - length).toLocaleString("en")} left`}
+              <span className="sr-only"> characters</span>
+            </span>
           </p>
-          <span
-            id="body-count"
-            className={cx(
-              "ml-auto font-display text-[0.92rem] tabular-nums transition-colors duration-(--duration-base)",
-              over ? "font-bold text-danger" : "text-muted",
-            )}
-          >
-            {over
-              ? `${(length - MESSAGE_MAX_LENGTH).toLocaleString("en")} over`
-              : `${(MESSAGE_MAX_LENGTH - length).toLocaleString("en")} left`}
-            <span className="sr-only"> characters</span>
-          </span>
-        </div>
+        </CardBody>
       </SendCard>
-      {bodyError ? (
-        <p role="alert" className="text-[0.95rem] font-bold text-danger">
-          {bodyError}
-        </p>
-      ) : null}
-      <SubmitButton variant="mark" pendingLabel="Sending..." className="w-full sm:w-auto">
+
+      <p
+        id="body-help"
+        className="flex items-center justify-center gap-2 text-[0.92rem] text-muted"
+      >
+        <LockIcon />
+        They won&rsquo;t see who you are.
+      </p>
+      <SubmitButton
+        variant="primary"
+        pendingLabel="Sending..."
+        className="min-h-14 w-full text-[1.05rem] shadow-[0_4px_0_0_rgb(0_0_0/0.35)]"
+      >
         Send anonymously
       </SubmitButton>
     </form>

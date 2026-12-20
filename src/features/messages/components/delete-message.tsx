@@ -15,7 +15,7 @@ export function DeleteMessage({ id }: { id: string }) {
     return (
       <button
         type="button"
-        className="-mx-2 min-h-11 rounded-md px-2 text-[0.95rem] text-muted transition-colors duration-(--duration-quick) hover:text-danger"
+        className="-mx-2 min-h-11 rounded-control px-2 text-[0.95rem] text-muted transition-colors duration-(--duration-quick) hover:text-danger"
         onClick={() => setConfirming(true)}
       >
         Delete message

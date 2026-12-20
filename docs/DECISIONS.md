@@ -310,3 +310,22 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Decision:** each profile link gets its own 1200x630 preview (monogram, display name, "Send @name an anonymous message", H mark). Bricolage Grotesque Bold and Medium (latin subset, SIL OFL 1.1) live in `src/assets/fonts` and are read from disk. A display name is shown only when the bundled font covers every character, so no text is ever sent to a third party and renders never wait on one. Unknown, invalid or unreachable profiles get the generic card. The image is cached for a day by `Cache-Control`, and preview routes are excluded from the proxy so they never carry a session cookie.
 
 **Consequences:** names in non-Latin scripts or with emoji appear on the card by username only. Changing a display name reaches previews within a day.
+
+## ADR-031: The Hintly card and the graphite stage
+
+**Status:** Proposed (awaiting review).
+
+**Context:** pages read as a plain blog: a message was text on a sheet, and the send page was a form. Anonymous messaging apps (NGL, Tellonym), rendered and measured in December 2026, build both ends on one card: a neutral strip with the owner and a prompt, and a coloured body for the words. Their colours (pink to orange gradients) and their invented "people just tapped the button" counters are not used.
+
+**Decision:**
+
+- One card, written on and read. A white strip with the owner's monogram, @username and the prompt; a pale amber body to write in on `/u/[username]`; a full amber body for a received message on `/inbox/[id]`, ending in a stamp with the mark and the owner's link. Inbox cards use the amber body while unread. `src/components/hintly-card.tsx` holds the card, strip, body, monogram and stage.
+- The stage is a graphite panel (`#1b1916`), inset from the screen edge with 32px corners, behind the send page, the message page and the home page hero. Inside it the dark tokens apply in either theme; a card on it keeps the light surface in the light theme. The writing body stays pale amber in both themes, because amber mixed into a dark surface turns olive.
+- One radius scale: 12px controls, 24px cards, 32px panels, pills rounded fully. A card has a solid lip under it, not a soft shadow.
+- Header, content and footer share a frame width (768px narrow, 1024px wide), so their edges line up.
+- Until prompt links exist, every strip reads "Tell me what you really think."
+- The story image is the same card drawn on graphite.
+- The stage is a full-width panel inset 8px (16px from 640px) from the screen edge, as NGL's home page frames itself; its content aligns with the header on phones and is centred on wider screens.
+- The home page carries one moving element, a strip of prompts across the top of the hero, with a pause switch at its end (WCAG 2.2.2); it holds still under reduced motion. Its example cards carry a visible "Example" chip and the handle @your.name, which can never be registered.
+
+**Consequences:** sign-in, account, settings, 404 and privacy pages still use the earlier layout and the narrow header until part B, so the header widens and narrows when moving between them on desktop. The send button is cream on graphite in both themes.
