@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { Field } from "@/components/form-fields";
+import { Checkbox, Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { Notice, cx, mutedLinkStyles } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
@@ -34,6 +34,12 @@ export function SignUpForm() {
         minLength={PASSWORD_MIN_LENGTH}
         hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={state.fieldErrors?.password}
+      />
+      <Checkbox
+        name="adult"
+        label={"I\u2019m 18 or older"}
+        required
+        error={state.fieldErrors?.adult}
       />
       <SubmitButton pendingLabel="Creating account..." className="w-full sm:w-auto">
         Create account

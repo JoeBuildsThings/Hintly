@@ -56,7 +56,7 @@
 - [x] Add empty, error, success and paused states.
 - [x] Add All and Unread inbox tabs (`?show=unread`), kept across pages.
 - [x] Keep the footer and `/privacy` link on signed-in pages.
-- [ ] Implement and verify account deletion.
+- [x] Implement and verify account deletion, with deleted usernames retired for good (ADR-033).
 - [ ] Add loading states for slow connections.
 
 ## Phase 4: Abuse reporting and privacy
@@ -86,6 +86,7 @@
 - [x] Story image export and a branded message card.
 - [x] Card system, part A: the Hintly card and graphite stage on the send, message, inbox and home pages, and the story image drawn as the same card (ADR-031).
 - [x] Paper grain on every card and the story image, sealed unread notes that unfold on first open, the home page cut to its hero, and shorter copy throughout (ADR-032).
+- [x] Sign-up requires confirming the person is 18 or older; the privacy page says so (ADR-033).
 - [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
 - [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
 

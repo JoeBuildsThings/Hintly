@@ -102,8 +102,10 @@ What exists in code and is covered by tests (unit `tests/unit`, database `tests/
 - **Logging.** Server logs record only error codes, never message bodies, emails, passwords or tokens. Unit tests check the submission path does not log the body.
 - **Bots.** A hidden honeypot field silently drops naive automated submissions.
 - **Search engines.** Public profile pages and all private pages send `noindex`.
+- **Account deletion (ADR-033).** Settings deletes the account after re-checking the password on a throwaway Auth client, under the sign-in rate limits, and counts a wrong password as a failed sign-in. The Auth user is deleted with the admin API; cascades remove the profile and every message. The username is retired as a SHA-256 hash so no one else can claim it. Tested end to end and in the database.
+- **Minimum age.** Sign-up requires confirming the person is 18 or older, checked on the server.
 
-Known gaps are listed in `docs/ROADMAP.md` and section 10: no abuse reporting, no account deletion, CSP still report-only, IP-based limits are imperfect, and migrations `20261218233000` and `20261219010000` are not yet applied to the hosted project. The counter clean-up job needs an operator step (ADR-018).
+Known gaps are listed in `docs/ROADMAP.md` and section 10: no abuse reporting, CSP still report-only, IP-based limits are imperfect, and migrations `20261218233000`, `20261219010000`, `20261219120000` and `20261221090000` are not yet applied to the hosted project. The counter clean-up job needs an operator step (ADR-018).
 
 ## 10. Submission abuse: threat model and residual risk
 
@@ -148,4 +150,6 @@ Security cookies (`hintly-device`, `hintly-signup`, `hintly-recovery`, `__Host-`
 - Someone with database access and the server secret could correlate sender and recipient counters by transaction id or timing for up to 48 hours (`docs/DATABASE.md`).
 - A stolen access token remains usable against Hintly's own pages until it expires (1 hour by default); HttpOnly cookies make theft harder, not impossible.
 - C7 (shared-address amplification and penalty effects of per-network limits) is accepted as described in section 10 and ADR-017.
+- After an account is deleted, Supabase Auth's audit log keeps the email in `auth.audit_log_entries` unless "Disable writing auth audit logs to project database" is on (`docs/DEPLOYMENT.md`), and backups keep data for their retention period (ADR-033).
+- Another browser signed in to a deleted account keeps its session until the access token expires (up to an hour). It can reach no data: the profile and messages are gone.
 - The provider settings for password change, IP forwarding and SMTP are hosted configuration and must be checked in the dashboard (`docs/DEPLOYMENT.md`).

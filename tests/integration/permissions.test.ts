@@ -132,6 +132,7 @@ describe("table permissions", () => {
     `;
     expect(rows.map((r) => r.name).sort()).toEqual([
       "private.rate_limit_counters",
+      "private.retired_usernames",
       "public.messages",
       "public.profiles",
     ]);

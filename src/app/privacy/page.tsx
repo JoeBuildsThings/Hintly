@@ -12,6 +12,10 @@ export const metadata: Metadata = {
 
 const sections: Array<{ title: string; body: string[] }> = [
   {
+    title: "Who Hintly is for",
+    body: ["Hintly is for people 18 and over. You confirm your age when you create an account."],
+  },
+  {
     title: "What the recipient sees",
     body: [
       "The text of the message and roughly when it arrived. Nothing else: no name, email address, account, location or device.",
@@ -42,6 +46,7 @@ const sections: Array<{ title: string; body: string[] }> = [
     title: "Recipients",
     body: [
       "Your email address is used to sign in and is never shown on your public page. Your username and optional display name are public. You can delete any message, and you can pause new messages at any time.",
+      "You can delete your account in Settings. It removes your account and every message at once. Your username is kept only as a scrambled code, so no one else can take it.",
     ],
   },
 ];

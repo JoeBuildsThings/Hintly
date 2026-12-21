@@ -57,6 +57,7 @@ export async function signUp(page: Page, email: string, password: string): Promi
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
+  await page.getByLabel(/18 or older/).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/check-email$/);
 }

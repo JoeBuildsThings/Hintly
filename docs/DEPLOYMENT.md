@@ -6,7 +6,7 @@ The MVP runs as one Next.js application on Vercel with one Supabase project. Do 
 
 Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 
-1. **Apply pending migrations.** `20261218233000` (access hardening), `20261219010000` (resilient rate limits) and `20261219120000` (inbox keyset index) are not yet applied to the hosted project. The application depends on the first two; the third is a performance index. `db push` applies them in order.
+1. **Apply pending migrations.** `20261218233000` (access hardening), `20261219010000` (resilient rate limits), `20261219120000` (inbox keyset index) and `20261221090000` (retired usernames) are not yet applied to the hosted project. The application depends on the first two; the third is a performance index. Apply the fourth **before** deploying account deletion: without it, deletions still work but the usernames are never retired, so they become free for anyone to claim (ADR-033). `db push` applies them in order.
 
    ```bash
    npx supabase@3.7.0 login
@@ -39,6 +39,8 @@ Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 4. **Email templates** (Dashboard, Authentication, Email Templates). Hintly uses the token-hash flow. Copy the bodies of `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Without this, confirmation links will not reach `/auth/confirm` correctly.
 
 5. **Auth settings:** keep "Confirm email" on. Set the minimum password length to 10 to match the app. Turn on **Secure password change** and, where offered, **Require current password** (Authentication > Providers > Email). These make Supabase itself refuse a password change from an ordinary session, so a stolen access token cannot replace the password by calling Auth directly (ADR-019); `supabase/config.jsonc` enables both locally and `tests/integration/password-change.test.ts` depends on them. If the dashboard does not offer "Require current password", record that, because then only "Secure password change" (recent sign-in) protects the provider path. Configure a production SMTP provider before launch: Supabase's built-in sender allows only 2 emails per hour for the whole project, so a few sign-ups or reset requests (or an attacker) block every other confirmation and reset email.
+
+**Auth audit log** (Authentication > Audit Logs): turn on "Disable writing auth audit logs to project database". Otherwise `auth.audit_log_entries` keeps each user's email, including after they delete their account. The logs stay viewable in the dashboard for its log retention period.
 
 6. **Keys** (Dashboard, Project Settings, API Keys): you need the project URL, the publishable key and a secret key (`sb_secret_...`). The secret key goes only into server-side environment variables. Prefer the new secret key over the legacy `service_role` JWT: IP forwarding (next step) accepts only the new kind.
 
@@ -84,4 +86,4 @@ Changing `HINTLY_RATE_LIMIT_SECRET` resets every limit (all keys change) and inv
 
 ## 4. Before public launch
 
-See the release gate in `docs/SECURITY.md` section 7 and the open items in `docs/ROADMAP.md`. In particular: abuse reporting, account deletion, production SMTP and a reviewed privacy notice are not done, and the counter clean-up job and Auth IP forwarding need the operator steps above.
+See the release gate in `docs/SECURITY.md` section 7 and the open items in `docs/ROADMAP.md`. In particular: abuse reporting, production SMTP and a reviewed privacy notice are not done, and the counter clean-up job and Auth IP forwarding need the operator steps above.

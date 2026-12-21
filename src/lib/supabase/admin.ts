@@ -13,7 +13,9 @@ import type { Database } from "./database.types";
  * The database grants this role no table privileges. It may only execute
  * `submit_anonymous_message`, `check_auth_rate_limit`, `record_failed_sign_in`
  * and `get_public_profile`, which validate their own input
- * (tests/integration/permissions.test.ts checks this). Do not widen those grants to make another feature work: add a new,
+ * (tests/integration/permissions.test.ts checks this). Outside the database it
+ * is used for one Auth admin call: deleting the signed-in user's own account
+ * after their password is re-checked (`deleteAccount`, ADR-033). Do not widen those grants to make another feature work: add a new,
  * narrowly scoped database function and review it instead.
  */
 export function createSupabaseAdminClient() {

@@ -202,6 +202,30 @@ describe("authenticated recipients and profiles", () => {
   });
 });
 
+describe("retired usernames", () => {
+  it("a deleted account's username cannot be registered again", async () => {
+    const first = await createSignedInUser();
+    const username = await createProfileFor(first);
+    await deleteUser(first.id);
+    const second = await createSignedInUser();
+    try {
+      const { error } = await second.client.from("profiles").insert({ id: second.id, username });
+      expect(error?.code).toBe("23505");
+      expect(error?.message ?? "").not.toContain("profiles_pkey");
+    } finally {
+      await deleteUser(second.id);
+    }
+  });
+
+  it("deleting a user without a profile still works", async () => {
+    const user = await createSignedInUser();
+    const { error } = await serviceClient().auth.admin.deleteUser(user.id);
+    expect(error).toBeNull();
+    const lookup = await serviceClient().auth.admin.getUserById(user.id);
+    expect(lookup.data.user).toBeNull();
+  });
+});
+
 describe("message ownership", () => {
   it("shows a message only to its recipient", async () => {
     const body = await messageIdFor(aliceUsername, `ownership ${clientKey()}`);

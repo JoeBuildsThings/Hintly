@@ -19,10 +19,19 @@ export const newPasswordSchema = z
     error: `Use at most ${PASSWORD_MAX_LENGTH} bytes.`,
   });
 
-export const signUpSchema = z.object({ email: emailSchema, password: newPasswordSchema });
+export const signUpSchema = z.object({
+  email: emailSchema,
+  password: newPasswordSchema,
+  // The checkbox posts "on" when ticked and nothing when not.
+  adult: z.literal("on", { error: "Hintly is for people 18 and over." }),
+});
 
 export const signInSchema = z.object({
   email: emailSchema,
+  password: z.string().min(1, { error: "Enter your password." }).max(256),
+});
+
+export const deleteAccountSchema = z.object({
   password: z.string().min(1, { error: "Enter your password." }).max(256),
 });
 

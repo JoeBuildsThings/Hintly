@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
-import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
+import { AppHeader, PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
 import { PageTitle } from "@/components/ui";
+import { DeleteAccountForm } from "@/features/auth/components/delete-account-form";
+import { type CurrentUser, requireUser } from "@/features/auth/session";
 import { countUnreadMessages } from "@/features/messages/queries";
 import { CopyLink } from "@/features/profiles/components/copy-link";
 import { DisplayNameForm } from "@/features/profiles/components/display-name-form";
 import { PauseToggle } from "@/features/profiles/components/pause-toggle";
-import { requireProfile } from "@/features/profiles/queries";
+import { getOwnProfile } from "@/features/profiles/queries";
 import { getClientEnv } from "@/lib/env/client";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
@@ -33,8 +35,42 @@ function Section({
   );
 }
 
+function AccountSection({ user }: { user: CurrentUser }) {
+  return (
+    <Section id="account-heading" title="Account">
+      <p>
+        Signed in as <span className="font-bold break-all">{user.email ?? "your account"}</span>.
+      </p>
+      <DeleteAccountForm />
+    </Section>
+  );
+}
+
+/*
+ * Someone who has not chosen a username yet gets only the Account section,
+ * so they can still delete the account they signed up for.
+ */
+function SettingsWithoutProfile({ user }: { user: CurrentUser }) {
+  return (
+    <>
+      <PublicHeader showAuthLinks={false} />
+      <PageShell>
+        <PageTitle>Settings</PageTitle>
+        <div className="mt-8">
+          <AccountSection user={user} />
+        </div>
+      </PageShell>
+      <SiteFooter />
+    </>
+  );
+}
+
 export default async function SettingsPage() {
-  const { user, profile } = await requireProfile("/settings");
+  const user = await requireUser("/settings");
+  const profile = await getOwnProfile(user.id);
+  if (!profile) {
+    return <SettingsWithoutProfile user={user} />;
+  }
   const unread = await countUnreadMessages(user.id);
   const shareUrl = `${getClientEnv().NEXT_PUBLIC_APP_URL}/u/${profile.username}`;
 
@@ -69,13 +105,7 @@ export default async function SettingsPage() {
             <DisplayNameForm current={profile.displayName} />
           </Section>
 
-          <Section id="account-heading" title="Account">
-            <p>
-              Signed in as{" "}
-              <span className="font-bold break-all">{user.email ?? "your account"}</span>.
-            </p>
-            <p className="text-[0.95rem] text-muted">Account deletion is not available yet</p>
-          </Section>
+          <AccountSection user={user} />
         </div>
       </PageShell>
       <SiteFooter />
