@@ -361,3 +361,13 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Alternatives considered:** a `security definer` function `delete_own_account()` callable by `authenticated` (it puts a function that deletes from `auth.users` directly into the database, and a stolen session could call it without the password); soft delete with a grace period (keeps data the owner asked to remove, and needs a cleanup job); keeping usernames free after deletion (lets someone take over a departed person's link).
 
 **Consequences:** deletion is immediate and cannot be undone; there is no grace period. A retired name can never be used again, including by the same person signing up again. The checkbox is self-declared and stops no one determined to lie; it sets the terms and the audience. The admin client now also calls the Auth admin API, for this one operation. The migration must be applied before this code is deployed, or names deleted in between are never retired. A browser elsewhere stays signed in to a deleted account until its access token expires (up to an hour); it can read nothing, since the profile and messages are gone. A name being retired and claimed in the same few milliseconds can slip past the check; that is accepted (`docs/DATABASE.md`).
+
+## ADR-034: Answer on story, drawn on the device
+
+**Status:** Proposed (awaiting review).
+
+**Context:** owners share messages to their stories, and the usual post in this kind of app is the question with the owner's answer under it. The answer is the owner's own words about an anonymous message, so keeping it would add data Hintly does not need.
+
+**Decision:** the message page has an optional "Your answer" field (up to 200 characters). The story image draws the message card as before and the answer large under it, in paper on graphite; with an answer the message keeps 560px of height instead of 1000 so both always fit (`story/answer.ts`, unit tested). The field has no name and no form, so it is never submitted, and nothing on the page sends it anywhere; the e2e test checks that no request carries it. A small preview of the image appears once there is an answer and follows the text as it is typed, redrawn 250ms after typing stops so the image is ready before the tap (iOS needs a fresh tap to open the share sheet).
+
+**Consequences:** the answer is lost on leaving the page, by design. A very long answer is drawn smaller and cut with "…" at the bottom of its block.

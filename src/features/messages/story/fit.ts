@@ -6,12 +6,12 @@ export const STORY_LINE_HEIGHT = 1.18;
 
 const SIZES = Array.from({ length: (88 - 40) / 4 + 1 }, (_, index) => 88 - index * 4);
 
-type Measure = (text: string) => number;
+export type Measure = (text: string) => number;
 
 let segmenter: Intl.Segmenter | null | undefined;
 
 /** Splits into what a reader sees as characters, so emoji stay whole. */
-function characters(text: string): string[] {
+export function characters(text: string): string[] {
   if (segmenter === undefined) {
     segmenter =
       typeof Intl.Segmenter === "function"
@@ -72,24 +72,52 @@ function withEllipsis(line: string, maxWidth: number, measure: Measure): string 
   return `${kept.join("")}…`;
 }
 
+export type FitOptions = {
+  /** Font sizes to try, largest first. */
+  sizes: number[];
+  maxWidth: number;
+  maxHeight: number;
+  lineHeight: number;
+};
+
+/**
+ * Picks the largest size at which the text fits the box, and its lines. If it
+ * does not fit even at the smallest size, the last line ends with "…".
+ */
+export function fitText(
+  text: string,
+  measureAt: (size: number) => Measure,
+  { sizes, maxWidth, maxHeight, lineHeight }: FitOptions,
+): { size: number; lines: string[] } {
+  const smallest = sizes.at(-1) ?? 1;
+  for (const size of sizes) {
+    const measure = measureAt(size);
+    const maxLines = Math.max(1, Math.floor(maxHeight / (size * lineHeight)));
+    const lines = wrapText(text, maxWidth, measure);
+    if (lines.length <= maxLines) return { size, lines };
+    if (size === smallest) {
+      const kept = lines.slice(0, maxLines);
+      kept[maxLines - 1] = withEllipsis(kept[maxLines - 1] ?? "", maxWidth, measure);
+      return { size, lines: kept };
+    }
+  }
+  return { size: smallest, lines: [] };
+}
+
 /**
  * Picks the largest size (88 down to 40) at which the message fits the story,
  * and its lines. If it does not fit even at 40, the last line ends with "…".
+ * With an answer below the card, the message gets less height (maxHeight).
  */
 export function fitStory(
   text: string,
   measureAt: (size: number) => Measure,
+  options: { maxHeight?: number } = {},
 ): { size: number; lines: string[] } {
-  for (const size of SIZES) {
-    const measure = measureAt(size);
-    const maxLines = Math.floor(STORY_TEXT_HEIGHT / (size * STORY_LINE_HEIGHT));
-    const lines = wrapText(text, STORY_TEXT_WIDTH, measure);
-    if (lines.length <= maxLines) return { size, lines };
-    if (size === SIZES.at(-1)) {
-      const kept = lines.slice(0, maxLines);
-      kept[maxLines - 1] = withEllipsis(kept[maxLines - 1] ?? "", STORY_TEXT_WIDTH, measure);
-      return { size, lines: kept };
-    }
-  }
-  return { size: 40, lines: [] };
+  return fitText(text, measureAt, {
+    sizes: SIZES,
+    maxWidth: STORY_TEXT_WIDTH,
+    maxHeight: options.maxHeight ?? STORY_TEXT_HEIGHT,
+    lineHeight: STORY_LINE_HEIGHT,
+  });
 }
