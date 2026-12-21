@@ -12,7 +12,15 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/inbox", "/settings", "/onboarding", "/auth/", "/check-email", "/reset-password"],
+      disallow: [
+        "/inbox",
+        "/settings",
+        "/onboarding",
+        "/auth/",
+        "/check-email",
+        "/reset-password",
+        "/account-deleted",
+      ],
     },
     sitemap: new URL("/sitemap.xml", base).toString(),
     host: base.origin,

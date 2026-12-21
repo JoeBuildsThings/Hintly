@@ -12,6 +12,7 @@
 | `20261218233000` | `harden_access_and_rate_limits.sql` | **Not applied yet.** Apply before launching. |
 | `20261219010000` | `resilient_rate_limits.sql`         | **Not applied yet.** Apply after the above.  |
 | `20261219120000` | `inbox_keyset_index.sql`            | **Not applied yet.** Apply after the above.  |
+| `20261221090000` | `retired_usernames.sql`             | **Not applied yet.** Apply after the above.  |
 
 Applied migrations are never edited or deleted. Changes go into a new migration. Apply pending migrations, in order, with `npx supabase@3.7.0 db push` after linking the project (see `docs/DEPLOYMENT.md`). The inbox keyset index (`20261219120000`) replaces `messages_recipient_created_idx` with `(recipient_id, created_at desc, id desc)` for the inbox's composite cursor; it changes no permissions. The application code on this branch expects the earlier migrations: it calls the four-argument `submit_anonymous_message` and `check_auth_rate_limit` and the new `record_failed_sign_in`, which exist only after `20261219010000`.
 
@@ -26,6 +27,8 @@ One recipient profile per Supabase Auth user, created by the user during onboard
 - `display_name`: optional public display name, 1 to 80 characters with at least one non-whitespace character.
 - `accepting_messages`: pause switch, default true, enforced inside the submission function at write time.
 - `created_at`, `updated_at`: timestamps.
+
+Deleting an account removes its profile, and the username is then **retired for good** (see `private.retired_usernames`). Inserting a profile with a retired username fails with SQLSTATE `23505`, like a taken name.
 
 The initial migration created profiles from an `auth.users` trigger. The hardening migration removes that trigger, because a taken or invalid username then failed the whole signup with a generic error. Users with no profile are sent to onboarding.
 
@@ -43,6 +46,10 @@ No sender name, email, account ID, IP address or other sender field is stored.
 
 One row per bucket and fixed window: `bucket`, `window_start`, `hits` and `expires_at` (two windows after the start, the last moment the row can affect a decision). Limits are checked against a sliding-window estimate: the current window's hits plus the previous window's hits weighted by how much of it still overlaps the last full window, so a burst straddling a boundary gets no extra allowance. The `private` schema is not exposed through the Data API and no API role has any privilege on it. Buckets contain HMACs computed by the server with `HINTLY_RATE_LIMIT_SECRET`, never a raw IP or email address. Expired rows are removed by a scheduled job (see "Rate-limit counter cleanup").
 
+### `private.retired_usernames`
+
+One row per deleted profile's username: `username_hash` (SHA-256 of the lowercase username, primary key) and `retired_at`. The name itself and the account it belonged to are not stored. Two trigger-only functions maintain it: `private.retire_username()` runs after a profile row is deleted (including the cascade from `auth.users`) and records the hash; `private.reject_retired_username()` runs before a profile insert and raises `23505` (`username retired`) if the hash exists. This stops someone claiming a departed person's name and receiving messages meant for them. Usernames are short, so a hash can be matched by trying names; the table is still unreadable by every API role. Rows are kept indefinitely (`20261221090000`). Known gap: the insert check reads the table before the deleting transaction commits, so a name claimed in the same few milliseconds as its owner's deletion can slip through. Exploiting it needs exact timing of someone else's deletion; it is accepted rather than adding advisory locks.
+
 ## Access model
 
 Row Level Security is enabled on every table. Supabase's default table grants are revoked; only the following are granted.
@@ -57,7 +64,7 @@ Row Level Security is enabled on every table. Supabase's default table grants ar
 - `submit_anonymous_message(username, body, client_key, network_key, pair_key, network_pair_key)` is the only write path for messages. It trims and bounds the body, applies the limits below, checks the recipient exists and is accepting messages (locking the profile row so a committed pause always wins), inserts, and returns `sent`, `invalid`, `not_found`, `paused` or `rate_limited`. Only the Next.js server calls it, after Zod validation.
 - `check_auth_rate_limit(action, client_key, network_key, account_key, device_key default null)` is called by the server before sign-in, sign-up and password-reset requests; `record_failed_sign_in(account_key, device_key default null)` only after Supabase Auth has rejected a password; `record_successful_sign_in(account_key)` after a successful sign-in or password reset, to clear the account's failures (ADR-021).
 - **Legacy wrappers (ADR-024):** `submit_anonymous_message(username, body, client_key)` and `check_auth_rate_limit(action, client_key)` keep the previous application working while it is still deployed. They call the new functions with the client key standing in for the missing keys, are executable by `service_role` only and are commented `LEGACY`. `supabase/deferred/drop_legacy_rpc_signatures.sql` removes them; see `docs/DEPLOYMENT.md` for when.
-- `private.consume_rate_limit`, `private.rate_limit_usage` and `private.prune_rate_limit_counters` are internal and callable by no API role.
+- `private.consume_rate_limit`, `private.rate_limit_usage`, `private.prune_rate_limit_counters`, `private.retire_username` and `private.reject_retired_username` are internal and callable by no API role.
 
 Every function pins `search_path = ''` and fully qualifies every name. Supabase grants `EXECUTE` on new functions to every role by default (PostgreSQL grants it to `PUBLIC`), so **every new function must revoke it explicitly**; `tests/integration/permissions.test.ts` fails if any function becomes callable by a role not listed above. Since `20261219010000`, tables and sequences created in `public` by the migration role no longer receive Supabase's default grants to `anon`, `authenticated` and `service_role`, so a new table is private until a migration grants access deliberately.
 

@@ -10,6 +10,7 @@ import { accountKeyFor, currentSenderKeys } from "@/lib/security/request-key";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   adoptSession,
+  checkPassword,
   requestPasswordResetEmail,
   revokeSession,
   setPasswordWithRecoverySession,
@@ -23,6 +24,7 @@ import {
   bindSignupToBrowser,
   clearRecoveryGrant,
   clearSignupBinding,
+  forgetDevice,
   knownDeviceKey,
   readRecoveryGrant,
   rememberDevice,
@@ -37,12 +39,13 @@ import {
   recordSuccessfulSignIn,
 } from "./rate-limit";
 import {
+  deleteAccountSchema,
   passwordResetRequestSchema,
   passwordUpdateSchema,
   signInSchema,
   signUpSchema,
 } from "./schemas";
-import { getCurrentUser } from "./session";
+import { getCurrentUser, requireUser } from "./session";
 
 async function allowed(
   action: AuthAction,
@@ -68,7 +71,11 @@ async function clearAccountFailures(accountKey: string): Promise<void> {
 
 export async function signUp(_previous: FormState, formData: FormData): Promise<FormState> {
   const email = readText(formData, "email");
-  const parsed = signUpSchema.safeParse({ email, password: readText(formData, "password") });
+  const parsed = signUpSchema.safeParse({
+    email,
+    password: readText(formData, "password"),
+    adult: readText(formData, "adult"),
+  });
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error), values: { email } };
   }
@@ -154,6 +161,56 @@ export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+const NOT_DELETED_MESSAGE = "Your account wasn't deleted. Try again.";
+
+/**
+ * Deletes the signed-in account after re-checking its password. Deleting the
+ * Auth user cascades to the profile and every message; the username is then
+ * retired by a database trigger. Rate limited like sign-in, so this form cannot
+ * be used to guess the password of a session left open.
+ */
+export async function deleteAccount(_previous: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser("/settings");
+  const parsed = deleteAccountSchema.safeParse({ password: readText(formData, "password") });
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+  if (!user.email) {
+    console.error("deleteAccount failed", { code: "no_email" });
+    return { status: "error", message: NOT_DELETED_MESSAGE };
+  }
+  const accountKey = accountKeyFor(user.email);
+  const deviceKey = await knownDeviceKey(accountKey);
+  if (!(await allowed("sign_in", accountKey, deviceKey))) {
+    return { status: "error", message: RATE_LIMITED_MESSAGE };
+  }
+
+  const check = await checkPassword(user.email, parsed.data.password);
+  if (!check.ok) {
+    if (check.code === "invalid_credentials") {
+      const admin = createSupabaseAdminClient();
+      await recordFailedSignIn({
+        accountKey,
+        deviceKey,
+        rpc: async (args) => admin.rpc("record_failed_sign_in", args),
+      });
+      return { status: "error", fieldErrors: { password: "That password isn't right." } };
+    }
+    console.error("deleteAccount failed", { code: check.code });
+    return { status: "error", message: NOT_DELETED_MESSAGE };
+  }
+
+  const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error("deleteAccount failed", { code: error.code ?? "unknown" });
+    return { status: "error", message: NOT_DELETED_MESSAGE };
+  }
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut({ scope: "local" });
+  await forgetDevice();
+  redirect("/account-deleted");
 }
 
 export async function requestPasswordReset(

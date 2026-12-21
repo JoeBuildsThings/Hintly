@@ -59,6 +59,11 @@ export async function rememberDevice(accountKey: string): Promise<void> {
   );
 }
 
+/** Drops the device token, for an account that no longer exists. */
+export async function forgetDevice(): Promise<void> {
+  await expire(COOKIE_NAMES.device);
+}
+
 // Sign-up binding ------------------------------------------------------------
 
 type SignupBinding = { p: "signup-binding"; exp: number; a: string };

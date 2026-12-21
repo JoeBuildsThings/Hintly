@@ -32,7 +32,7 @@ The MVP core journey is implemented on the review branch and tested end to end a
 - Recipients read messages in a private inbox, mark them read by opening them, delete them, and pause or resume incoming messages.
 - Access control is enforced by PostgreSQL Row Level Security and least-privilege grants, with database rate limiting on submissions and authentication.
 
-Not done yet: deployment, abuse reporting, account deletion, Google sign-in. See `docs/ROADMAP.md`, `docs/DATABASE.md` and `docs/DEPLOYMENT.md`.
+Not done yet: deployment, abuse reporting, Google sign-in. See `docs/ROADMAP.md`, `docs/DATABASE.md` and `docs/DEPLOYMENT.md`.
 
 ## Project documentation
 

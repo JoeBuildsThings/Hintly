@@ -52,10 +52,23 @@ describe("messageBodySchema", () => {
 describe("auth schemas", () => {
   it("normalises email and requires 6+ character passwords", () => {
     expect(
-      signUpSchema.parse({ email: " Joe@Example.COM ", password: "long enough pw" }).email,
+      signUpSchema.parse({ email: " Joe@Example.COM ", password: "long enough pw", adult: "on" })
+        .email,
     ).toBe("joe@example.com");
     expect(newPasswordSchema.safeParse("short").success).toBe(false);
     expect(newPasswordSchema.safeParse("sixsix").success).toBe(true);
+  });
+
+  it("accepts sign-up only when the 18+ box is ticked", () => {
+    expect(
+      signUpSchema.safeParse({ email: "a@b.co", password: "secret1", adult: "on" }).success,
+    ).toBe(true);
+    for (const adult of [undefined, "", "off", "yes"]) {
+      const result = signUpSchema.safeParse({ email: "a@b.co", password: "secret1", adult });
+      expect(result.success, String(adult)).toBe(false);
+      const issue = result.error?.issues.find((i) => i.path[0] === "adult");
+      expect(issue?.message).toBe("Hintly is for people 18 and over.");
+    }
   });
 
   it("rejects passwords over 72 bytes", () => {

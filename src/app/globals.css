@@ -139,6 +139,14 @@
   }
 }
 
+/* The space a finished animation left behind closes up. */
+@keyframes close-up {
+  to {
+    grid-template-rows: 0fr;
+    margin-bottom: 0;
+  }
+}
+
 /* A written note folds over and slips away after it is sent. */
 @keyframes fold-away {
   0% {
@@ -380,6 +388,18 @@
   .fold-away {
     transform-origin: 50% 0;
     animation: fold-away 680ms var(--ease-in-soft) both;
+    animation-delay: var(--fold-delay, 0ms);
+  }
+
+  /*
+   * Account deleted: the owner's sealed notes fold away one by one, then the
+   * space they took closes and the page settles on the words. Shown once, on
+   * arrival. Under reduced motion the stack is not rendered at all.
+   */
+  .goodbye-stack {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: close-up 380ms var(--ease-in-soft) 1350ms both;
   }
 
   .draw {

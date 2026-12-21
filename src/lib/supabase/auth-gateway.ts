@@ -88,6 +88,20 @@ export async function signInWithPassword(email: string, password: string): Promi
   return error ? failure(error) : { ok: true };
 }
 
+/**
+ * Checks a password without touching this browser's session: the sign-in
+ * happens on a throwaway client, and the session it creates is revoked.
+ */
+export async function checkPassword(email: string, password: string): Promise<AuthResult> {
+  const auth = await ephemeralAuth({ forward: true });
+  const { error } = await auth.signInWithPassword({ email, password });
+  if (error) {
+    return failure(error);
+  }
+  await auth.signOut({ scope: "local" });
+  return { ok: true };
+}
+
 export async function requestPasswordResetEmail(
   email: string,
   redirectTo: string,

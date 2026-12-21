@@ -55,3 +55,61 @@ export function Field({ name, label, hint, error, className, id, ...inputProps }
     </div>
   );
 }
+
+type CheckboxProps = {
+  name: string;
+  label: string;
+  error?: string;
+  children?: never;
+} & Omit<ComponentProps<"input">, "name" | "children" | "type">;
+
+/**
+ * Labelled checkbox. The whole row is the label, so the tap target is at
+ * least 44px tall even though the box itself is small. The native input is
+ * kept (keyboard, forms, screen readers) and only restyled; when ticked, the
+ * box fills and its tick draws itself, the same stroke as "Copied". The SVG
+ * is shown by `peer-checked`, so each tick restarts the drawing.
+ */
+export function Checkbox({ name, label, error, className, id, ...inputProps }: CheckboxProps) {
+  const inputId = id ?? `field-${name}`;
+  const errorId = error ? `${inputId}-error` : undefined;
+  return (
+    <div className={cx("space-y-1.5", className)}>
+      <label htmlFor={inputId} className="flex min-h-11 cursor-pointer items-center gap-3">
+        <span className="relative grid size-6 shrink-0 place-items-center">
+          <input
+            id={inputId}
+            name={name}
+            type="checkbox"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId}
+            className="peer size-6 cursor-pointer appearance-none rounded-[6px] border border-edge bg-sunk checked:animate-pop checked:border-ink checked:bg-ink hover:border-muted aria-[invalid=true]:border-danger"
+            {...inputProps}
+          />
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            aria-hidden="true"
+            className="pointer-events-none absolute hidden size-4 text-paper peer-checked:block"
+          >
+            <path
+              d="M5 12.5l4.5 4.5L19 7.5"
+              pathLength="1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="draw [--draw-delay:60ms]"
+            />
+          </svg>
+        </span>
+        <span className="text-[0.98rem] font-bold">{label}</span>
+      </label>
+      {error ? (
+        <p id={errorId} className="enter text-[0.92rem] font-bold text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

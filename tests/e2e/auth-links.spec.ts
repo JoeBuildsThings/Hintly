@@ -18,6 +18,21 @@ import {
 
 const PASSWORD = "correct horse battery";
 
+test("sign-up needs the 18+ box, checked on the server", async ({ browser }) => {
+  const email = `minor-${stamp()}@example.test`;
+  const context = await isolatedContext(browser);
+  const page = await context.newPage();
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Hintly is for people 18 and over.")).toBeVisible();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  expect(await emailCount(email)).toBe(0);
+  await context.close();
+});
+
 test("loading a link changes nothing, and a used link cannot be replayed", async ({
   browser,
   request,
