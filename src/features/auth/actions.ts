@@ -38,8 +38,8 @@ import {
   recordFailedSignIn,
   recordSuccessfulSignIn,
 } from "./rate-limit";
+import { NOT_DELETED_MESSAGE, runAccountDeletion } from "./delete-account";
 import {
-  deleteAccountSchema,
   passwordResetRequestSchema,
   passwordUpdateSchema,
   signInSchema,
@@ -163,50 +163,43 @@ export async function signOut(): Promise<void> {
   redirect("/");
 }
 
-const NOT_DELETED_MESSAGE = "Your account wasn't deleted. Try again.";
-
 /**
  * Deletes the signed-in account after re-checking its password. Deleting the
  * Auth user cascades to the profile and every message; the username is then
  * retired by a database trigger. Rate limited like sign-in, so this form cannot
- * be used to guess the password of a session left open.
+ * be used to guess the password of a session left open. The steps and their
+ * order live in runAccountDeletion (unit tested); this wires in the real calls.
  */
 export async function deleteAccount(_previous: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/settings");
-  const parsed = deleteAccountSchema.safeParse({ password: readText(formData, "password") });
-  if (!parsed.success) {
-    return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
-  }
-  if (!user.email) {
+  const email = user.email;
+  if (!email) {
     console.error("deleteAccount failed", { code: "no_email" });
     return { status: "error", message: NOT_DELETED_MESSAGE };
   }
-  const accountKey = accountKeyFor(user.email);
+  const accountKey = accountKeyFor(email);
   const deviceKey = await knownDeviceKey(accountKey);
-  if (!(await allowed("sign_in", accountKey, deviceKey))) {
-    return { status: "error", message: RATE_LIMITED_MESSAGE };
-  }
+  const admin = createSupabaseAdminClient();
 
-  const check = await checkPassword(user.email, parsed.data.password);
-  if (!check.ok) {
-    if (check.code === "invalid_credentials") {
-      const admin = createSupabaseAdminClient();
-      await recordFailedSignIn({
+  const outcome = await runAccountDeletion(readText(formData, "password"), {
+    allowed: () => allowed("sign_in", accountKey, deviceKey),
+    checkPassword: (password) => checkPassword(email, password),
+    recordFailure: () =>
+      recordFailedSignIn({
         accountKey,
         deviceKey,
         rpc: async (args) => admin.rpc("record_failed_sign_in", args),
-      });
-      return { status: "error", fieldErrors: { password: "That password isn't right." } };
-    }
-    console.error("deleteAccount failed", { code: check.code });
-    return { status: "error", message: NOT_DELETED_MESSAGE };
+      }),
+    deleteUser: async () => {
+      const { error } = await admin.auth.admin.deleteUser(user.id);
+      return error ? { code: error.code ?? "unknown" } : null;
+    },
+    log: (event, details) => console.error(event, details),
+  });
+  if (!outcome.ok) {
+    return outcome.state;
   }
 
-  const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(user.id);
-  if (error) {
-    console.error("deleteAccount failed", { code: error.code ?? "unknown" });
-    return { status: "error", message: NOT_DELETED_MESSAGE };
-  }
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut({ scope: "local" });
   await forgetDevice();

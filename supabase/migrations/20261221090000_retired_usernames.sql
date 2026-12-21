@@ -30,7 +30,7 @@ set search_path = ''
 as $$
 begin
   insert into private.retired_usernames (username_hash)
-  values (pg_catalog.sha256(convert_to(old.username, 'UTF8')))
+  values (pg_catalog.sha256(pg_catalog.convert_to(old.username, 'UTF8')))
   on conflict do nothing;
   return old;
 end;
@@ -48,7 +48,7 @@ begin
   if exists (
     select 1
     from private.retired_usernames
-    where username_hash = pg_catalog.sha256(convert_to(new.username, 'UTF8'))
+    where username_hash = pg_catalog.sha256(pg_catalog.convert_to(new.username, 'UTF8'))
   ) then
     raise exception using errcode = '23505', message = 'username retired';
   end if;
