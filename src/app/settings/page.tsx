@@ -60,11 +60,7 @@ export default async function SettingsPage() {
                     : "mt-[0.55em] size-2.5 shrink-0 rounded-full border-2 border-edge"
                 }
               />
-              <span>
-                {profile.acceptingMessages
-                  ? "Open to new messages"
-                  : "Paused. Your page turns new messages away."}
-              </span>
+              <span>{profile.acceptingMessages ? "Open to new messages" : "Paused"}</span>
             </p>
             <PauseToggle accepting={profile.acceptingMessages} />
           </Section>

@@ -13,7 +13,7 @@ export default function NotFound() {
     <>
       <PublicHeader showAuthLinks={false} />
       <NotFoundView
-        title="This page does not exist"
+        title="This page doesn&rsquo;t exist"
         actions={
           <>
             <ButtonLink href="/">Go to the home page</ButtonLink>

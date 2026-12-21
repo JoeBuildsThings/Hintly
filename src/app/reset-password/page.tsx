@@ -26,8 +26,8 @@ export default async function ResetPasswordPage() {
         <div className="max-w-md">
           <PageTitle>Choose a new password</PageTitle>
           <Lede>
-            For the account <strong className="text-ink">{maskEmail(grant.email)}</strong>. If that
-            is not your address, close this page.
+            For the account <strong className="text-ink">{maskEmail(grant.email)}</strong>. Not
+            yours? Close this page.
           </Lede>
           <ResetPasswordForm />
         </div>

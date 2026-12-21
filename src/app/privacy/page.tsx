@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Lede, PageTitle } from "@/components/ui";
+import { PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "How anonymity works",
@@ -53,7 +53,6 @@ export default function PrivacyPage() {
       <PageShell>
         <div className="max-w-[64ch]">
           <PageTitle>How anonymity works on Hintly</PageTitle>
-          <Lede>A plain description of what is kept, what is not, and why.</Lede>
           {sections.map((section) => (
             <section key={section.title} className="mt-10">
               <h2 className="font-display text-[1.3rem] font-bold tracking-[-0.015em]">

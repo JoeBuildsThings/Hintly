@@ -6,7 +6,8 @@ import { cx } from "./ui";
  * The Hintly card: the one object the product is built from. A white strip
  * names whose card it is; the body below carries the colour and the words.
  * The same card is written on (/u/[username]) and read (/inbox/[id]), so a
- * screenshot from either side looks like Hintly.
+ * screenshot from either side looks like Hintly. Every surface carries a
+ * paper grain (.grain in globals.css); the story image draws a matching one.
  */
 
 export function HintlyCard({
@@ -22,7 +23,7 @@ export function HintlyCard({
   return (
     <Tag
       className={cx(
-        "hintly-card flex flex-col overflow-hidden rounded-card border border-line bg-raised text-ink shadow-lip",
+        "hintly-card grain flex flex-col overflow-hidden rounded-card border border-line bg-raised text-ink shadow-lip",
         className,
       )}
       {...props}
@@ -72,10 +73,10 @@ export function CardStrip({
 
 const bodyTones = {
   /** Writing: a pale amber the caret and placeholder read clearly on. */
-  tint: "card-tint bg-[color-mix(in_oklab,var(--color-mark)_24%,var(--color-raised))] text-ink",
+  tint: "card-tint grain bg-[color-mix(in_oklab,var(--color-mark)_24%,var(--color-raised))] text-ink",
   /** A received message: the full brand amber. */
-  mark: "bg-mark text-on-mark",
-  plain: "border-t border-line bg-raised text-ink",
+  mark: "grain-amber bg-mark text-on-mark",
+  plain: "grain border-t border-line bg-raised text-ink",
 } as const;
 
 export function CardBody({

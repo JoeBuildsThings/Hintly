@@ -194,7 +194,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 text-[0.9rem] text-muted">
         <p className="flex items-center gap-3">
           <Logo variant="symbol" className="h-5 w-auto text-ink" />
-          Anonymous to the person you write to.
+          Hintly
         </p>
         <Link
           href="/privacy"

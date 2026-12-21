@@ -102,10 +102,9 @@ function ComposeRound({
                   role="status"
                   className="min-w-0 font-display text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
                 >
-                  Sent. Your message is in @{username}&rsquo;s inbox.
+                  Sent to @{username}.
                 </p>
               </div>
-              <p className="text-muted">They will not see your name or account.</p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <button type="button" className={buttonStyles.quiet} onClick={onWriteAnother}>
                   Write another message

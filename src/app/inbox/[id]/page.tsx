@@ -10,6 +10,7 @@ import { cx, mutedLinkStyles } from "@/components/ui";
 import { DeleteMessage } from "@/features/messages/components/delete-message";
 import { MarkRead } from "@/features/messages/components/mark-read";
 import { ShareStory } from "@/features/messages/components/share-story";
+import { Unseal } from "@/features/messages/components/unseal";
 import { type MessageSize, messageSize } from "@/features/messages/message-size";
 import { countUnreadMessages, getInboxMessage } from "@/features/messages/queries";
 import { messageIdSchema } from "@/features/messages/schemas";
@@ -50,12 +51,14 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
   const link = `${linkHost}/u/${profile.username}`;
 
   const initial = monogram(profile.displayName, profile.username);
+  // Unread until now: it arrived sealed, so it unfolds as it opens.
+  const sealed = message.readAt === null;
 
   return (
     <>
       <AppHeader unreadCount={unread} current="inbox" wide />
       <PageShell width="stage">
-        {message.readAt === null ? <MarkRead id={message.id} /> : null}
+        {sealed ? <MarkRead id={message.id} /> : null}
         <div className={cx(frameWidth.wide, "mb-3")}>
           <Link
             href="/inbox"
@@ -88,36 +91,38 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
                   {DEFAULT_PROMPT}
                 </p>
               </CardStrip>
-              <CardBody tone="mark" className="px-6 pt-7 pb-5 sm:px-8 sm:pt-9 sm:pb-6">
-                {/* Rendered as text by React: never as HTML or Markdown. */}
-                {/* Paired with the inbox card of the same name (see the inbox list). */}
-                <ViewTransition name={`msg-${message.id}`} share="message-morph" default="none">
-                  <p
-                    className={cx(
-                      "font-display whitespace-pre-line text-pretty break-words [overflow-wrap:anywhere]",
-                      bodyType[messageSize(message.body)],
-                    )}
-                  >
-                    {message.body}
-                  </p>
-                </ViewTransition>
-                <footer className="mt-8 flex items-center gap-3 border-t border-on-mark/15 pt-4 text-[0.88rem]">
-                  <Logo variant="symbol" tone="mono" className="h-5 w-auto shrink-0" />
-                  {/* Breaks after "/u/" before it breaks inside the name. */}
-                  <span className="min-w-0 font-display [overflow-wrap:anywhere]">
-                    {linkHost}/u/
-                    <wbr />
-                    {profile.username}
-                  </span>
-                  {/* On phones the strip is too narrow for the time. */}
-                  <time
-                    dateTime={message.createdAt}
-                    className="ml-auto shrink-0 font-display sm:hidden"
-                  >
-                    {relativeTime(message.createdAt)}
-                  </time>
-                </footer>
-              </CardBody>
+              <Unseal sealed={sealed}>
+                <CardBody tone="mark" className="px-6 pt-7 pb-5 sm:px-8 sm:pt-9 sm:pb-6">
+                  {/* Rendered as text by React: never as HTML or Markdown. */}
+                  {/* Paired with the inbox card of the same name (see the inbox list). */}
+                  <ViewTransition name={`msg-${message.id}`} share="message-morph" default="none">
+                    <p
+                      className={cx(
+                        "font-display whitespace-pre-line text-pretty break-words [overflow-wrap:anywhere]",
+                        bodyType[messageSize(message.body)],
+                      )}
+                    >
+                      {message.body}
+                    </p>
+                  </ViewTransition>
+                  <footer className="mt-8 flex items-center gap-3 border-t border-on-mark/15 pt-4 text-[0.88rem]">
+                    <Logo variant="symbol" tone="mono" className="h-5 w-auto shrink-0" />
+                    {/* Breaks after "/u/" before it breaks inside the name. */}
+                    <span className="min-w-0 font-display [overflow-wrap:anywhere]">
+                      {linkHost}/u/
+                      <wbr />
+                      {profile.username}
+                    </span>
+                    {/* On phones the strip is too narrow for the time. */}
+                    <time
+                      dateTime={message.createdAt}
+                      className="ml-auto shrink-0 font-display sm:hidden"
+                    >
+                      {relativeTime(message.createdAt)}
+                    </time>
+                  </footer>
+                </CardBody>
+              </Unseal>
             </HintlyCard>
             <div className="mt-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <ShareStory

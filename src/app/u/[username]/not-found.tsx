@@ -11,7 +11,7 @@ export default function ProfileNotFound() {
     <>
       <PublicHeader quietCta />
       <NotFoundView
-        title="This link does not lead to anyone"
+        title="This link doesn&rsquo;t lead to anyone"
         actions={
           <>
             <ButtonLink href="/signup">Create your own link</ButtonLink>
@@ -19,8 +19,7 @@ export default function ProfileNotFound() {
           </>
         }
       >
-        The username may be mistyped, or its owner may have changed it or deleted their account. Ask
-        them to share their link again.
+        Check the spelling, or ask them for their link again.
       </NotFoundView>
       <SiteFooter />
     </>

@@ -3,17 +3,11 @@ import type { CSSProperties } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { CardBody, CardStrip, HintlyCard, Monogram, Stage } from "@/components/hintly-card";
-import { PageShell, PublicHeader, SiteFooter, frameWidth } from "@/components/site-header";
-import { ButtonLink, SectionHeading, TextLink } from "@/components/ui";
+import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
+import { ButtonLink } from "@/components/ui";
 import { EXAMPLE_USERNAME } from "@/features/profiles/example";
 import { DEFAULT_PROMPT } from "@/features/profiles/prompt";
 import { getAppHost } from "@/lib/env/client";
-
-const steps = [
-  { title: "Pick a username", body: "It becomes your link." },
-  { title: "Share it", body: "In your bio, a story or a group chat." },
-  { title: "Read what arrives", body: "In a private inbox only you can open." },
-];
 
 /** Lines people ask with. They scroll across the top of the hero. */
 const prompts = [
@@ -138,12 +132,9 @@ export default function Home() {
                 style={{ "--i": 1 } as CSSProperties}
                 className="settle mt-5 max-w-[38ch] text-[1.05rem] leading-relaxed text-muted text-pretty sm:text-[1.12rem]"
               >
-                One link. Anyone can write to you without an account, and you never see who it was.
+                Anonymous messages from anyone with your link.
               </p>
-              <div
-                style={{ "--i": 2 } as CSSProperties}
-                className="settle mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5"
-              >
+              <div style={{ "--i": 2 } as CSSProperties} className="settle mt-8">
                 <ButtonLink
                   href="/signup"
                   variant="mark"
@@ -151,9 +142,6 @@ export default function Home() {
                 >
                   Create your link
                 </ButtonLink>
-                <p className="text-center text-[0.92rem] text-muted sm:text-left">
-                  Free. Takes a minute.
-                </p>
               </div>
             </div>
             <div style={{ "--i": 3 } as CSSProperties} className="settle">
@@ -161,44 +149,6 @@ export default function Home() {
             </div>
           </div>
         </Stage>
-
-        <div className={frameWidth.wide}>
-          <section aria-labelledby="how-heading" className="mt-16 sm:mt-24">
-            <SectionHeading id="how-heading">How it works</SectionHeading>
-            {/* A real sequence, so the numbers carry meaning. */}
-            <ol className="mt-4 divide-y divide-line border-y border-line sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {steps.map((step, index) => (
-                <li
-                  key={step.title}
-                  className="flex items-baseline gap-4 py-4 sm:block sm:px-6 sm:py-7 sm:first:pl-0"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="w-5 shrink-0 font-display text-[1.4rem] leading-none font-bold text-mark-ink tabular-nums sm:block sm:text-[2rem]"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="sm:mt-3">
-                    <h3 className="font-bold">{step.title}</h3>
-                    <p className="text-[0.95rem] text-muted">{step.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section aria-labelledby="honest-heading" className="mt-14 max-w-[60ch] sm:mt-20">
-            <SectionHeading id="honest-heading">
-              Anonymous to the person you write to
-            </SectionHeading>
-            <p className="mt-3 text-muted text-pretty">
-              Recipients never see a sender&rsquo;s name, email or account, and Hintly stores none
-              of those with a message. Like any website, Hintly briefly processes technical data
-              such as your IP address to stop abuse.{" "}
-              <TextLink href="/privacy">Read exactly what we keep</TextLink>.
-            </p>
-          </section>
-        </div>
       </PageShell>
       <SiteFooter wide />
     </>

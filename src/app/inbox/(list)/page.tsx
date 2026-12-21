@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 
+import { Logo } from "@/components/brand/logo";
 import { LinkPending } from "@/components/link-pending";
 import { CardBody, CardStrip, HintlyCard, Monogram } from "@/components/hintly-card";
 import { AppHeader, PageShell, SiteFooter } from "@/components/site-header";
-import { Callout, Notice, PageTitle, SectionHeading, buttonStyles, cx } from "@/components/ui";
+import { Callout, Notice, PageTitle, SectionHeading, buttonStyles } from "@/components/ui";
 import { countUnreadMessages, listInboxMessages } from "@/features/messages/queries";
 import {
   type InboxCursor,
@@ -13,6 +14,7 @@ import {
   parseInboxCursor,
 } from "@/features/messages/inbox-cursor";
 import { type InboxFilter, parseInboxFilter } from "@/features/messages/inbox-filter";
+import { messageSize, sealedHint } from "@/features/messages/message-size";
 import { CopyLink } from "@/features/profiles/components/copy-link";
 import { monogram } from "@/features/profiles/monogram";
 import { PauseToggle } from "@/features/profiles/components/pause-toggle";
@@ -33,6 +35,25 @@ function inboxHref(show: InboxFilter, before?: InboxCursor | null): string {
 
 const filterTab =
   "inline-flex min-h-11 items-center font-bold text-muted underline decoration-transparent decoration-2 underline-offset-[8px] transition-[color,text-decoration-color] duration-(--duration-base) hover:text-ink aria-[current=page]:text-ink aria-[current=page]:decoration-mark";
+
+/**
+ * An unread message, sealed: folded amber with the mark on the crease. Its
+ * strip gives only its length, never its words. The text is not sent to the
+ * browser until the owner opens it, so a glance at the inbox gives nothing
+ * away.
+ */
+function SealedBody() {
+  return (
+    <CardBody tone="mark" className="sealed relative min-h-32">
+      <span
+        aria-hidden="true"
+        className="absolute top-1/2 left-1/2 grid size-12 -translate-1/2 place-items-center rounded-full bg-on-mark text-mark shadow-[0_2px_0_0_rgb(0_0_0/0.25)]"
+      >
+        <Logo variant="symbol" tone="mono" className="h-5 w-auto" />
+      </span>
+    </CardBody>
+  );
+}
 
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const { user, profile } = await requireProfile("/inbox");
@@ -63,18 +84,11 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         </div>
 
         <div className="mt-6 space-y-4">
-          {params.welcome === "1" ? (
-            <Notice tone="success">
-              Your link is ready. Share it to start receiving messages.
-            </Notice>
-          ) : null}
+          {params.welcome === "1" ? <Notice tone="success">Your link is ready.</Notice> : null}
           {params.deleted === "1" ? <Notice tone="info">Message deleted.</Notice> : null}
           {!profile.acceptingMessages ? (
             <Callout className="flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-[46ch]">
-                <span className="font-bold">Your inbox is paused.</span> New messages are turned
-                away until you resume.
-              </p>
+              <p className="font-bold">Your inbox is paused.</p>
               <PauseToggle accepting={false} />
             </Callout>
           ) : null}
@@ -89,7 +103,6 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
                 <h2 id="share-heading" className="font-display text-[1.05rem] font-bold">
                   Your link
                 </h2>
-                <p className="text-[0.9rem] text-muted">Post it anywhere people can tap it.</p>
               </CardStrip>
               <CardBody tone="tint">
                 <CopyLink url={shareUrl} />
@@ -131,14 +144,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
             </div>
           ) : messages.length === 0 && isFirstPage ? (
             <div className="settle mt-8 max-w-[48ch]" style={{ "--i": 2 } as CSSProperties}>
-              <p className="flex items-center gap-3 text-[0.95rem] text-muted">
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-mark" />
-                {profile.acceptingMessages ? "Waiting for your first message" : "Paused"}
-              </p>
-              <h3 className="mt-4 font-display text-[1.25rem] font-bold">Nothing here yet</h3>
-              <p className="mt-2 text-muted">
-                Post your link in your bio, a story or a group chat.
-              </p>
+              <h3 className="font-display text-[1.25rem] font-bold">No messages yet</h3>
+              <p className="mt-2 text-muted">Share your link.</p>
             </div>
           ) : (
             <ol aria-label="Messages" className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -156,7 +163,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
                     >
                       {/* First, so the link is announced as a message before its time. */}
                       <span className="sr-only">
-                        {unreadMessage ? "Unread message: " : "Message: "}
+                        {unreadMessage ? "Sealed message: " : "Message: "}
                       </span>
                       <HintlyCard className="w-full transition-[translate,box-shadow] duration-(--duration-quick) group-hover:shadow-[0_6px_0_0_rgb(27_25_21/0.14)] motion-safe:group-hover:-translate-y-0.5">
                         <CardStrip
@@ -171,11 +178,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
                           }
                         >
                           {unreadMessage ? (
-                            <span
-                              aria-hidden="true"
-                              className="inline-flex items-center rounded-full bg-mark px-2.5 py-0.5 text-[0.8rem] font-bold text-on-mark"
-                            >
-                              New
+                            <span className="font-display text-[0.98rem] font-bold">
+                              {sealedHint[messageSize(message.body)]}
                             </span>
                           ) : (
                             <span aria-hidden="true" className="text-[0.88rem] text-muted">
@@ -183,24 +187,23 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
                             </span>
                           )}
                         </CardStrip>
-                        <CardBody tone={unreadMessage ? "mark" : "plain"} className="min-h-28">
-                          {/* Shares a name with the message page body, so opening a
-                            message expands the card into it, and Back collapses it. */}
-                          <ViewTransition
-                            name={`msg-${message.id}`}
-                            share="message-morph"
-                            default="none"
-                          >
-                            <span
-                              className={cx(
-                                "line-clamp-4 font-display text-[1.12rem] leading-snug whitespace-pre-line text-pretty break-words [overflow-wrap:anywhere]",
-                                unreadMessage ? "font-bold" : "font-medium",
-                              )}
+                        {unreadMessage ? (
+                          <SealedBody />
+                        ) : (
+                          <CardBody tone="plain" className="min-h-28">
+                            {/* Shares a name with the message page body, so opening a
+                              message expands the card into it, and Back collapses it. */}
+                            <ViewTransition
+                              name={`msg-${message.id}`}
+                              share="message-morph"
+                              default="none"
                             >
-                              {message.body}
-                            </span>
-                          </ViewTransition>
-                        </CardBody>
+                              <span className="line-clamp-4 font-display text-[1.12rem] leading-snug font-medium whitespace-pre-line text-pretty break-words [overflow-wrap:anywhere]">
+                                {message.body}
+                              </span>
+                            </ViewTransition>
+                          </CardBody>
+                        )}
                       </HintlyCard>
                       <LinkPending />
                     </Link>

@@ -155,6 +155,20 @@
   }
 }
 
+/*
+ * A sealed note unfolding: hinged at the top, folded back behind it, it
+ * swings forward until flat. Folded back, its far edge recedes, so a long
+ * message shrinks into the distance instead of swinging past the viewer.
+ */
+@keyframes unseal {
+  from {
+    transform: perspective(900px) rotateX(-78deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
 /* A tick that draws itself (paths use pathLength="1"). */
 @keyframes draw {
   from {
@@ -199,6 +213,20 @@
 
 @layer base {
   /*
+   * Paper grain for the Hintly card: a tiled noise pattern of fine specks.
+   * The SVG is rasterised once per tile (two octaves keep that cheap), and
+   * it is an image, not a filter on the page, so nothing repaints on scroll.
+   * Dark specks on light surfaces, light specks on dark ones; strongest on
+   * amber, faint on white so the strip stays white.
+   */
+  :root {
+    --grain-amber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0 0 0 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --grain-on-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --grain-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.22 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --grain: var(--grain-on-light);
+  }
+
+  /*
    * The stage is a graphite island in either theme: inside it every token
    * takes its dark value, so text, notices and buttons read correctly
    * without stage-specific variants.
@@ -215,6 +243,7 @@
     --color-muted: #a8a196;
     --color-mark-ink: #f1b241;
     --color-danger: #ff7f70;
+    --grain: var(--grain-on-dark);
   }
 
   /* A card on the stage keeps the page's light surface in the light theme. */
@@ -229,6 +258,7 @@
     --color-muted: #5e584e;
     --color-mark-ink: #8f5a00;
     --color-danger: #b3261e;
+    --grain: var(--grain-on-light);
   }
 
   /*
@@ -246,6 +276,7 @@
     --color-danger: #b3261e;
     --color-paper: #f7f6f2;
     --color-sunk: #efede7;
+    --grain: var(--grain-on-light);
   }
 
   /* In the dark theme, a card lifts slightly off the stage. */
@@ -288,6 +319,44 @@
 }
 
 @layer components {
+  /* Paper grain over a surface's own colour (see --grain above). */
+  .grain {
+    background-image: var(--grain);
+  }
+  .grain-amber {
+    background-image: var(--grain-amber);
+  }
+  /*
+   * A sealed note: amber folded once across the middle. A dark crease over a
+   * light edge, the lower half a shade deeper, all over the grain.
+   */
+  .sealed {
+    background-image:
+      linear-gradient(to bottom, transparent 50%, rgb(29 20 6 / 0.06) 50%),
+      linear-gradient(
+        to bottom,
+        transparent calc(50% - 1px),
+        rgb(29 20 6 / 0.2) calc(50% - 1px) 50%,
+        rgb(255 255 255 / 0.3) 50% calc(50% + 1px),
+        transparent calc(50% + 1px)
+      ),
+      var(--grain-amber);
+  }
+
+  /* The note opening on its first view (Unseal): it unfolds from the top. */
+  .unseal {
+    transform-origin: 50% 0;
+    animation: unseal var(--duration-slow) var(--ease-out-soft) 120ms both;
+  }
+
+  @media (forced-colors: active) {
+    .grain,
+    .grain-amber,
+    .sealed {
+      background-image: none;
+    }
+  }
+
   /*
    * Page content that is on screen from the first paint. It settles into
    * place without fading, so it is readable immediately (no LCP delay) and
@@ -469,6 +538,13 @@ html[data-theme-switch]::view-transition-new(root) {
     from,
     to {
       opacity: 0;
+    }
+  }
+  /* A sealed note is simply open: content is never hidden to animate it. */
+  @keyframes unseal {
+    from,
+    to {
+      transform: none;
     }
   }
   /* The sent note simply fades; the tick appears already drawn. */

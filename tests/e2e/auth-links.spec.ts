@@ -63,7 +63,7 @@ test("a confirmation link opened in another browser confirms but does not sign i
   const page = await phone.newPage();
   await openEmailLink(page, link, "Confirm email");
   await expect(page).toHaveURL(/\/login\?confirmed=1$/);
-  await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
+  await expect(page.getByText("Email confirmed. Sign in to continue.")).toBeVisible();
   await page.goto("/inbox");
   await expect(page).toHaveURL(/\/login/);
 
@@ -136,7 +136,7 @@ test("a recovery link names the account, never signs the browser in, and signs o
   await page.getByLabel("Repeat new password").fill(next);
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page).toHaveURL(/\/login\?reset=1$/);
-  await expect(page.getByText(/every device was signed out/)).toBeVisible();
+  await expect(page.getByText(/every device signed out/)).toBeVisible();
 
   // The grant is single use.
   await page.goto("/reset-password");

@@ -15,7 +15,7 @@ export default function ErrorPage({
       <PublicHeader showAuthLinks={false} />
       <PageShell>
         <PageTitle>Something went wrong</PageTitle>
-        <Lede>The page could not be loaded. Try again in a moment.</Lede>
+        <Lede>This page didn&rsquo;t load. Try again in a moment.</Lede>
         <div className="mt-8">
           <button type="button" onClick={reset} className={buttonStyles.primary}>
             Try again

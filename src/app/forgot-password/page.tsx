@@ -17,12 +17,11 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/f
           {params.expired === "1" ? (
             <div className="mt-4">
               <Notice tone="info">
-                For your security, a new password can only be set within 15 minutes of opening a
-                reset link. Request a new link below.
+                You have 15 minutes after opening a reset link. Request a new one below.
               </Notice>
             </div>
           ) : null}
-          <Lede>We will email you a reset link.</Lede>
+          <Lede>We&rsquo;ll email you a reset link.</Lede>
           <ForgotPasswordForm />
         </div>
       </PageShell>

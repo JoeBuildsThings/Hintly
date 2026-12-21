@@ -27,20 +27,19 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {linkFailed ? (
             <div className="mt-6">
               <Notice tone="error">
-                That email link is invalid or has expired. Sign in, or request a new link.
+                That link has expired or isn&rsquo;t valid. Sign in, or request a new one.
               </Notice>
             </div>
           ) : null}
           {confirmed ? (
             <div className="mt-6">
-              <Notice tone="success">Your email address is confirmed. Sign in to continue.</Notice>
+              <Notice tone="success">Email confirmed. Sign in to continue.</Notice>
             </div>
           ) : null}
           {passwordReset ? (
             <div className="mt-6">
               <Notice tone="success">
-                Your password has been changed and every device was signed out. Sign in with the new
-                password.
+                Password changed and every device signed out. Sign in with the new one.
               </Notice>
             </div>
           ) : null}

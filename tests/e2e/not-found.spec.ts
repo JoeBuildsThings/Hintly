@@ -5,7 +5,7 @@ import { isolatedContext, signUpAndOnboard } from "./helpers";
 test("unknown pages and profiles return a real 404 with a way back", async ({ page }) => {
   const unknown = await page.goto("/this-page-does-not-exist");
   expect(unknown?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page doesn\u2019t exist" })).toBeVisible();
   await expect(page).toHaveTitle("Page not found | Hintly");
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -15,7 +15,7 @@ test("unknown pages and profiles return a real 404 with a way back", async ({ pa
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
     await expect(
-      page.getByRole("heading", { name: "This link does not lead to anyone" }),
+      page.getByRole("heading", { name: "This link doesn\u2019t lead to anyone" }),
     ).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Create your own link" })).toHaveAttribute(
@@ -41,7 +41,7 @@ test("a signed-in recipient sees an inbox 404 for a missing message", async ({ b
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
     await expect(
-      page.getByRole("heading", { name: "This message is not in your inbox" }),
+      page.getByRole("heading", { name: "This message isn\u2019t in your inbox" }),
     ).toBeVisible();
   }
   await page.getByRole("link", { name: "Back to inbox" }).click();

@@ -27,10 +27,10 @@ const KNOWN_STATUSES = new Set<string>(["sent", "invalid", "not_found", "paused"
 
 export const SUBMISSION_MESSAGES = {
   invalid: "Write a message between 1 and 2000 characters.",
-  not_found: "This link is not active.",
-  paused: "This inbox is paused and is not accepting messages right now.",
-  rate_limited: "Too many messages are being sent right now. Please wait a while and try again.",
-  unavailable: "Your message could not be sent. Please try again later.",
+  not_found: "This link isn't active.",
+  paused: "This inbox is paused right now.",
+  rate_limited: "Too many messages right now. Wait a little and try again.",
+  unavailable: "Your message didn't send. Try again in a moment.",
 } as const;
 
 /**

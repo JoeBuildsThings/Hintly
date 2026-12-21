@@ -97,7 +97,7 @@ export function ShareStory({
       </p>
       {notice === "failed" ? (
         <p role="alert" className="text-[0.92rem] font-bold text-danger">
-          Could not make the image. Try again.
+          Couldn&rsquo;t make the image. Try again.
         </p>
       ) : null}
       {notice === "tap-again" ? (

@@ -43,8 +43,8 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
               <PageTitle>{recovery ? "Reset your password" : "Confirm your email"}</PageTitle>
               <Lede>
                 {recovery
-                  ? "Continue to choose a new password. The next page shows which account it is for."
-                  : "Confirm this address to finish creating your Hintly account."}
+                  ? "Continue to choose a new password."
+                  : "Confirm this address to finish signing up."}
               </Lede>
               <form action={confirmEmailLink} className="mt-8">
                 <input type="hidden" name="token_hash" value={tokenHash} />
@@ -54,12 +54,12 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
                 </SubmitButton>
               </form>
               <p className="mt-6 text-[0.95rem] text-muted">
-                Did not ask for this? Close this page. Nothing happens unless you press the button.
+                Didn&rsquo;t ask for this? Close this page.
               </p>
             </>
           ) : (
             <>
-              <PageTitle>This link is not valid</PageTitle>
+              <PageTitle>This link isn&rsquo;t valid</PageTitle>
               <Lede>It may be incomplete. Request a new link, or sign in.</Lede>
               <div className="mt-8">
                 <ButtonLink href="/login">Sign in</ButtonLink>

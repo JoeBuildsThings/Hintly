@@ -52,7 +52,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
                 <CardBody tone="plain">
                   <p className="font-bold">This inbox is paused.</p>
                   <p className="mt-1 text-muted">
-                    @{profile.username} is not accepting new messages right now. Try again later.
+                    @{profile.username} isn&rsquo;t taking messages right now.
                   </p>
                 </CardBody>
               </SendCard>
