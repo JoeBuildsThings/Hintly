@@ -1,6 +1,7 @@
 import { DEFAULT_PROMPT } from "@/features/profiles/prompt";
 
 import { STORY_LINE_HEIGHT, STORY_TEXT_HEIGHT, fitStory } from "./fit";
+import { grainTile } from "./grain";
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
@@ -25,6 +26,10 @@ const COLORS = {
   onMark: "#1d1406",
   lip: "rgba(0, 0, 0, 0.4)",
 };
+
+/** Grain strength, as on screen: faint on the white strip, fuller on amber. */
+const GRAIN_ALPHA = { strip: 0.06, body: 0.15 };
+const GRAIN_SCALE = 2.5;
 
 /** The Bricolage family next/font registered for the page, with its fallbacks. */
 function bricolage(): string {
@@ -164,6 +169,29 @@ export async function drawStory(
     CARD.radius,
   ]);
   context.fill();
+
+  // Paper grain over both parts of the card, under the text.
+  const tile = grainTile();
+  const pattern = tile ? context.createPattern(tile, "repeat") : null;
+  if (pattern) {
+    // The story is shown about three times smaller than it is drawn, so
+    // each speck is drawn larger to match the size of the grain on screen.
+    pattern.setTransform?.(new DOMMatrix().scale(GRAIN_SCALE));
+    context.save();
+    context.fillStyle = pattern;
+    context.globalAlpha = GRAIN_ALPHA.strip;
+    roundedRect(context, CARD.x, top, CARD.width, STRIP, [CARD.radius, CARD.radius, 0, 0]);
+    context.fill();
+    context.globalAlpha = GRAIN_ALPHA.body;
+    roundedRect(context, CARD.x, top + STRIP, CARD.width, bodyHeight, [
+      0,
+      0,
+      CARD.radius,
+      CARD.radius,
+    ]);
+    context.fill();
+    context.restore();
+  }
 
   // Strip: monogram, @username and the prompt.
   const discRadius = 50;

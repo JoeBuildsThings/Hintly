@@ -85,6 +85,7 @@
 - [x] Per-user link preview images (ADR-030).
 - [x] Story image export and a branded message card.
 - [x] Card system, part A: the Hintly card and graphite stage on the send, message, inbox and home pages, and the story image drawn as the same card (ADR-031).
+- [x] Paper grain on every card and the story image, sealed unread notes that unfold on first open, the home page cut to its hero, and shorter copy throughout (ADR-032).
 - [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
 - [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
 

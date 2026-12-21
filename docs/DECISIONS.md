@@ -329,3 +329,18 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 - The home page carries one moving element, a strip of prompts across the top of the hero, with a pause switch at its end (WCAG 2.2.2); it holds still under reduced motion. Its example cards carry a visible "Example" chip and the handle @your.name, which can never be registered.
 
 **Consequences:** sign-in, account, settings, 404 and privacy pages still use the earlier layout and the narrow header until part B, so the header widens and narrows when moving between them on desktop. The send button is cream on graphite in both themes.
+
+## ADR-032: Paper grain, sealed notes and shorter copy
+
+**Status:** Proposed (awaiting review).
+
+**Context:** after ADR-031 the pages still read as generated: flat surfaces, and copy that explained what the screen already showed. 2026 write-ups of AI-built sites list the same signs (uniform flat cards, a stock "how it works" section, slogan lines, repeated claims) and warn that grain and hand-drawn looks are becoming the next default, so texture has to be quiet and in one place. Writing guidance for interfaces (NN/g, government content guides) says to cut help text the screen already makes obvious.
+
+**Decision:**
+
+- Every Hintly card surface carries a paper grain: a 180px tile of SVG fractal noise (two octaves) as a background image, dark specks on light surfaces, light specks on dark ones, strongest on amber and faint on white. Tokens `--grain`, `--grain-amber`, `--grain-on-light`, `--grain-on-dark` follow the theme islands of ADR-031; `.grain` and `.grain-amber` apply them; forced colours drop them. The story image draws a seeded noise tile over the same areas, scaled so its specks match the screen grain in size (`story/grain.ts`). Nothing else on the page gets texture.
+- Unread messages arrive sealed. In the inbox an unread card shows a folded amber body with the mark on the crease, and its strip gives the message's length ("A few words" to "A long one"), never its words: the text is not rendered, so it is not in the HTML or the page data until the owner opens it. Screen readers hear "Sealed message:". On the first view the message page unfolds the body from its top edge once (`Unseal`, `.unseal`); under reduced motion it is simply shown open. The fold is drawn with two linear gradients (a crease and a shaded lower half); they draw an object, not decoration, so the no-gradients rule does not apply. The list query still reads unread bodies to measure them on the server; returning only their length from the database is a possible hardening. Opened cards show their text as before.
+- The home page is the hero alone: headline, one line ("Anonymous messages from anyone with your link."), the button and the example cards. "How it works" and the anonymity section are gone; the footer link to the privacy page remains, and the footer line is now the mark and "Hintly".
+- Copy is cut to what each screen needs, with contractions throughout. Kept on purpose: the check-email page's conditional wording, so it never reveals whether an address has an account, and "Didn't ask for this? Close this page." on email links. The missing-profile page no longer says a username can be changed or an account deleted, since neither is possible.
+
+**Consequences:** the home page has less text for search engines; the title, description and privacy page carry the keywords. Sealed cards cannot be previewed: an owner must open a message to read it, which marks it read. One line stays under the headline, though cutting it was first proposed: without it, "anonymous" appeared nowhere above the fold.

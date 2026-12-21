@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messageSize } from "@/features/messages/message-size";
+import { messageSize, sealedHint } from "@/features/messages/message-size";
 
 describe("messageSize", () => {
   it("sets short messages large", () => {
@@ -18,5 +18,14 @@ describe("messageSize", () => {
 
   it("counts an emoji as one character", () => {
     expect(messageSize("\u{1F600}".repeat(60))).toBe("xl");
+  });
+});
+
+describe("sealedHint", () => {
+  it("names a sealed note by its length only", () => {
+    expect(sealedHint[messageSize("Hi")]).toBe("A few words");
+    expect(sealedHint[messageSize("a".repeat(100))]).toBe("A few lines");
+    expect(sealedHint[messageSize("a".repeat(300))]).toBe("A paragraph");
+    expect(sealedHint[messageSize("a".repeat(900))]).toBe("A long one");
   });
 });

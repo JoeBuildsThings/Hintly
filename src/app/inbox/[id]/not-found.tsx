@@ -19,7 +19,7 @@ export default async function MessageNotFound() {
     <>
       <AppHeader unreadCount={unread} current="inbox" />
       <NotFoundView
-        title="This message is not in your inbox"
+        title="This message isn&rsquo;t in your inbox"
         actions={<ButtonLink href="/inbox">Back to inbox</ButtonLink>}
       >
         It may have been deleted, or the link may be incomplete.

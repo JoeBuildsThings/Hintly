@@ -18,7 +18,7 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(page).toHaveURL(/\/login\?next=%2Finbox$/);
 
   await signUpAndOnboard(page, email, username, password);
-  await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No messages yet" })).toBeVisible();
   // A brand-new inbox's Unread tab must not claim messages were opened.
   await page.goto("/inbox?show=unread");
   await expect(page.getByText("Nothing new right now.")).toBeVisible();
@@ -48,7 +48,7 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   const body = `<img src=x onerror=alert(1)> Thanks for the talk ${stamp}`;
   await visitor.getByLabel(`Your message to @${username}`).fill(body);
   await visitor.getByRole("button", { name: "Send anonymously" }).click();
-  await expect(visitor.getByText(/^Sent\./)).toBeVisible();
+  await expect(visitor.getByText(/^Sent to @/)).toBeVisible();
 
   // The visitor cannot open the inbox.
   await visitor.goto("/inbox");
@@ -60,6 +60,17 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(messages.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("link", { name: /Inbox.*1 unread/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+  // Unread, it arrives sealed: its length shows, its words are not on the page.
+  const sealed = messages.getByRole("link", { name: /^Sealed message: / });
+  await expect(sealed).toBeVisible();
+  await expect(sealed).toContainText("A few words");
+  const words = `Thanks for the talk ${stamp}`;
+  expect(await page.content()).not.toContain(words);
+  // Nor in the page data the browser receives on client navigation.
+  const flight = await page.request.get("/inbox", { headers: { RSC: "1" } });
+  const payload = await flight.text();
+  expect(payload).toContain("A few words");
+  expect(payload).not.toContain(words);
 
   // The Unread tab lists it too, and is marked as the current view.
   const filters = page.getByRole("navigation", { name: "Filter messages" });
@@ -95,6 +106,8 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await page.getByRole("link", { name: "Show all" }).click();
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(messages.getByRole("listitem")).toHaveCount(1);
+  // Opened, it is no longer sealed: the list shows its words.
+  await expect(messages.getByRole("link", { name: /^Message: / })).toContainText(body);
 
   // Signed-in pages keep a way to the privacy page.
   for (const path of ["/inbox", "/settings"]) {
@@ -123,12 +136,12 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await page.getByRole("button", { name: "Delete message" }).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(page).toHaveURL(/\/inbox\?deleted=1$/);
-  await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No messages yet" })).toBeVisible();
   // A deleted message is a real 404 inside the signed-in app.
   const deleted = await page.goto(messageUrl);
   expect(deleted?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "This message is not in your inbox" }),
+    page.getByRole("heading", { name: "This message isn\u2019t in your inbox" }),
   ).toBeVisible();
   await expect(page.getByText(body)).toHaveCount(0);
 
@@ -148,7 +161,7 @@ test("another recipient cannot open someone else's message", async ({ page, brow
   await visitor.goto(`/u/${owner.username}`);
   await visitor.getByLabel(`Your message to @${owner.username}`).fill("for the owner only");
   await visitor.getByRole("button", { name: "Send anonymously" }).click();
-  await expect(visitor.getByText(/^Sent\./)).toBeVisible();
+  await expect(visitor.getByText(/^Sent to @/)).toBeVisible();
   await visitorContext.close();
 
   await page.goto("/inbox");
@@ -162,7 +175,7 @@ test("another recipient cannot open someone else's message", async ({ page, brow
   const response = await otherPage.goto(messageUrl);
   expect(response?.status()).toBe(404);
   await expect(
-    otherPage.getByRole("heading", { name: "This message is not in your inbox" }),
+    otherPage.getByRole("heading", { name: "This message isn\u2019t in your inbox" }),
   ).toBeVisible();
   await expect(otherPage.getByText("for the owner only")).toHaveCount(0);
   await otherContext.close();

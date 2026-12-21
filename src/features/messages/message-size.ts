@@ -13,3 +13,11 @@ export function messageSize(body: string): MessageSize {
   if (length <= 420) return "md";
   return "sm";
 }
+
+/** What a sealed note shows of itself before it is opened: only its length. */
+export const sealedHint: Record<MessageSize, string> = {
+  xl: "A few words",
+  lg: "A few lines",
+  md: "A paragraph",
+  sm: "A long one",
+};
