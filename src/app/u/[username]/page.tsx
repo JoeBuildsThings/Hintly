@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { CardBody, Stage } from "@/components/hintly-card";
 import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
 import { ComposeForm } from "@/features/messages/components/compose-form";
-import { SendCard } from "@/features/messages/components/send-card";
-import { SendCardHeader } from "@/features/messages/components/send-card-header";
+import { Sheet } from "@/features/messages/components/note";
 import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 
@@ -35,32 +33,21 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
 
   return (
     <>
-      <PublicHeader quietCta wide />
-      <PageShell width="stage">
-        <Stage as="div">
-          <div className="mx-auto w-full max-w-[34rem]">
-            {profile.acceptingMessages ? (
-              <ComposeForm
-                username={profile.username}
-                header={
-                  <SendCardHeader username={profile.username} displayName={profile.displayName} />
-                }
-              />
-            ) : (
-              <SendCard>
-                <SendCardHeader username={profile.username} displayName={profile.displayName} />
-                <CardBody tone="plain">
-                  <p className="font-bold">This inbox is paused.</p>
-                  <p className="mt-1 text-muted">
-                    @{profile.username} isn&rsquo;t taking messages right now.
-                  </p>
-                </CardBody>
-              </SendCard>
-            )}
-          </div>
-        </Stage>
+      <PublicHeader quietCta />
+      <PageShell>
+        <div className="note-frame">
+          {profile.acceptingMessages ? (
+            <ComposeForm username={profile.username} displayName={profile.displayName} />
+          ) : (
+            <Sheet seed={profile.username} paper="white" className="settle">
+              <h1 className="note-line">@{profile.username}</h1>
+              <p className="note-text text-[12.5cqi] leading-[1.04]">This inbox is paused.</p>
+              <p className="note-line">They aren&rsquo;t taking messages right now.</p>
+            </Sheet>
+          )}
+        </div>
       </PageShell>
-      <SiteFooter wide />
+      <SiteFooter />
     </>
   );
 }

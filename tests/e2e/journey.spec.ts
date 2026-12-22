@@ -21,30 +21,13 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(page.getByRole("heading", { name: "No messages yet" })).toBeVisible();
   // A brand-new inbox's Unread tab must not claim messages were opened.
   await page.goto("/inbox?show=unread");
-  await expect(page.getByText("Nothing new right now.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All caught up" })).toBeVisible();
 
   // A visitor with no account sends a message, including markup.
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/u/${username}`);
   await expect(visitor.getByRole("heading", { name: `@${username}` })).toBeVisible();
-  // Openers fill an empty box, step aside while typing, and return when cleared.
-  const box = visitor.getByLabel(`Your message to @${username}`);
-  const openers = visitor.getByRole("group", { name: "Message openers" });
-  await expect(openers.getByRole("button")).toHaveCount(4);
-  await openers.getByRole("button", { name: "First impression:" }).click();
-  await expect(box).toHaveValue("First impression: ");
-  await expect(box).toBeFocused();
-  await expect(openers).toHaveCount(0);
-  await box.fill("");
-  await expect(openers).toBeVisible();
-  // The writing area does not jump when the openers step aside.
-  const before = await box.boundingBox();
-  await box.pressSequentially("h");
-  await expect(openers).toHaveCount(0);
-  expect((await box.boundingBox())?.y).toBe(before?.y);
-  await box.fill("");
-
   const body = `<img src=x onerror=alert(1)> Thanks for the talk ${stamp}`;
   await visitor.getByLabel(`Your message to @${username}`).fill(body);
   await visitor.getByRole("button", { name: "Send anonymously" }).click();
@@ -59,18 +42,10 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   const messages = page.getByRole("list", { name: "Messages" });
   await expect(messages.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("link", { name: /Inbox.*1 unread/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
-  // Unread, it arrives sealed: its length shows, its words are not on the page.
-  const sealed = messages.getByRole("link", { name: /^Sealed message: / });
-  await expect(sealed).toBeVisible();
-  await expect(sealed).toContainText("A few words");
-  const words = `Thanks for the talk ${stamp}`;
-  expect(await page.content()).not.toContain(words);
-  // Nor in the page data the browser receives on client navigation.
-  const flight = await page.request.get("/inbox", { headers: { RSC: "1" } });
-  const payload = await flight.text();
-  expect(payload).toContain("A few words");
-  expect(payload).not.toContain(words);
+  // A new message shows its words at once, marked as new: nothing to open first.
+  const unread = messages.getByRole("link", { name: /^New message: / });
+  await expect(unread).toContainText(body);
+  await expect(unread.getByText("New", { exact: true })).toBeVisible();
 
   // The Unread tab lists it too, and is marked as the current view.
   const filters = page.getByRole("navigation", { name: "Filter messages" });
@@ -86,10 +61,9 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await expect(page.locator("article")).toContainText(body);
   await expect(page.locator("article img")).toHaveCount(0);
 
-  // The card carries the owner's link, so a screenshot shares it too.
+  // The note carries the owner's link, so a screenshot shares it too.
   await expect(page.locator("article")).toContainText(`/u/${username}`);
   // Story export: desktop Chromium has no file sharing, so it downloads.
-  await expect(page.getByText("This posts their words publicly.")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Share to story" }).click();
   const story = await download;
@@ -106,7 +80,7 @@ test("recipient receives, reads and deletes an anonymous message, and can pause"
   await page.getByRole("link", { name: "Show all" }).click();
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(messages.getByRole("listitem")).toHaveCount(1);
-  // Opened, it is no longer sealed: the list shows its words.
+  // Read, it is no longer marked as new.
   await expect(messages.getByRole("link", { name: /^Message: / })).toContainText(body);
 
   // Signed-in pages keep a way to the privacy page.

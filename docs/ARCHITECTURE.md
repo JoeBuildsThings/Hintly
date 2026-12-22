@@ -42,7 +42,7 @@ Next.js App Router
 - **Rate limiting:** implemented in PostgreSQL for the MVP (ADR-012). Upstash Redis remains an option if counter writes become a measurable load.
 - **Vitest:** focused unit and service tests.
 - **Playwright:** end-to-end tests for critical user journeys.
-- **Vercel:** hosting and preview deployments.
+- **Vercel:** hosting and preview deployments. Functions run in `dub1` (`vercel.json`), next to the database in `eu-west-1`; keep the two together.
 
 Do not pin package versions in this proposal. Select mutually compatible stable versions when scaffolding and commit the lockfile.
 

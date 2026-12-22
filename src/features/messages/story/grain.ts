@@ -19,7 +19,7 @@ export function seededRandom(seed: number): () => number {
 }
 
 /**
- * RGBA pixels for a square tile of black specks. Each pixel's alpha is
+ * RGBA pixels for a square tile of specks, black or (on dark paper) white. Each pixel's alpha is
  * `gain * r + offset`, clamped, where r is a random value: most pixels stay
  * clear and a few carry a fleck, which reads as paper rather than static.
  */
@@ -28,26 +28,27 @@ export function grainPixels(
   seed = 7,
   gain = 1.5,
   offset = -0.6,
+  light = false,
 ): Uint8ClampedArray {
   const random = seededRandom(seed);
   const pixels = new Uint8ClampedArray(size * size * 4);
   for (let index = 0; index < size * size; index += 1) {
     const alpha = Math.min(1, Math.max(0, gain * random() + offset));
-    // RGB stay 0 (black); only alpha varies.
+    if (light) pixels.fill(255, index * 4, index * 4 + 3);
     pixels[index * 4 + 3] = Math.round(alpha * 255);
   }
   return pixels;
 }
 
 /** The grain tile as a canvas, or null where 2D canvas is unavailable. */
-export function grainTile(): HTMLCanvasElement | null {
+export function grainTile(light = false): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
   canvas.width = GRAIN_TILE;
   canvas.height = GRAIN_TILE;
   const context = canvas.getContext("2d");
   if (!context) return null;
   const image = context.createImageData(GRAIN_TILE, GRAIN_TILE);
-  image.data.set(grainPixels());
+  image.data.set(grainPixels(GRAIN_TILE, 7, 1.5, -0.6, light));
   context.putImageData(image, 0, 0);
   return canvas;
 }

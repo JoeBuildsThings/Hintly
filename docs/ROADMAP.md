@@ -87,6 +87,10 @@
 - [x] Card system, part A: the Hintly card and graphite stage on the send, message, inbox and home pages, and the story image drawn as the same card (ADR-031).
 - [x] Paper grain on every card and the story image, sealed unread notes that unfold on first open, the home page cut to its hero, and shorter copy throughout (ADR-032).
 - [x] Sign-up requires confirming the person is 18 or older; the privacy page says so (ADR-033).
+- [x] Answer on story: the owner types an answer that is drawn under the card on the story image, on the device only (ADR-034).
+- [x] The message page as a torn note made for screenshots, with the answer on a paper slip, three papers and a full-screen view (ADR-035).
+- [x] The torn note on the send page, inbox, home page and story image; no sealed messages, fewer things on each page, and faster opening (ADR-036).
+- [ ] The same note on the send page, inbox, home page and story image.
 - [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
 - [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
 

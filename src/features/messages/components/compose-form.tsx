@@ -1,33 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
-import { CardBody, LockIcon } from "@/components/hintly-card";
 import { SubmitButton } from "@/components/submit-button";
 import { Notice, buttonStyles, cx } from "@/components/ui";
+import { DEFAULT_PROMPT } from "@/features/profiles/prompt";
 import { initialFormState } from "@/lib/forms";
 
 import { sendAnonymousMessage } from "../actions";
+import { noteType } from "../note/type";
 import { MESSAGE_MAX_LENGTH, countCharacters } from "../schemas";
-import { SendCard } from "./send-card";
+import { NoteNames, Sheet } from "./note";
 
-/** Ways in for someone staring at an empty box, in the sender's own voice. */
-const OPENERS = [
-  "Honestly…",
-  "First impression:",
-  "Unpopular opinion about you:",
-  "I never told you…",
-] as const;
+/** Largest type while writing, in cqi: a first word should not shout. */
+const WRITING_MAX = 11;
+/** The sender is inked out once the page has settled. */
+const INK_DELAY_MS = 120;
+/** The count shows only once it matters. */
+const COUNT_FROM = 200;
 
 /** Remounting the inner form resets its action state for a fresh message. */
-export function ComposeForm({ username, header }: { username: string; header: ReactNode }) {
+export function ComposeForm({
+  username,
+  displayName,
+}: {
+  username: string;
+  displayName: string | null;
+}) {
   const [round, setRound] = useState(0);
   return (
     <ComposeRound
       key={round}
       username={username}
-      header={header}
+      displayName={displayName}
       // After "Write another message", put the keyboard back in the new form.
       focusOnMount={round > 0}
       onWriteAnother={() => setRound((r) => r + 1)}
@@ -37,24 +43,26 @@ export function ComposeForm({ username, header }: { username: string; header: Re
 
 function ComposeRound({
   username,
-  header,
+  displayName,
   focusOnMount,
   onWriteAnother,
 }: {
   username: string;
-  header: ReactNode;
+  displayName: string | null;
   focusOnMount: boolean;
   onWriteAnother: () => void;
 }) {
   const [state, action] = useActionState(sendAnonymousMessage, initialFormState);
-  const [length, setLength] = useState(0);
+  const [text, setText] = useState("");
   // The form resets to the returned values after each submission; keep the
-  // counter in step (adjusting state during render, as React recommends).
+  // copy in step (adjusting state during render, as React recommends). Once
+  // sent, the words stay a moment longer, on the note that folds away.
   const [shownState, setShownState] = useState(state);
   if (shownState !== state) {
     setShownState(state);
-    setLength(countCharacters(state.values?.body ?? ""));
+    if (state.status !== "success") setText(state.values?.body ?? "");
   }
+  const length = countCharacters(text);
   const over = length > MESSAGE_MAX_LENGTH;
   const bodyError = state.fieldErrors?.body;
   const sent = state.status === "success";
@@ -64,62 +72,55 @@ function ComposeRound({
   const successRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (sent) successRef.current?.focus();
+    if (sent) successRef.current?.focus({ preventScroll: true });
   }, [sent]);
   useEffect(() => {
     if (focusOnMount) textareaRef.current?.focus();
   }, [focusOnMount]);
 
-  function applyOpener(opener: string) {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const text = `${opener} `;
-    textarea.value = text;
-    setLength(countCharacters(text));
-    textarea.focus();
-    textarea.setSelectionRange(text.length, text.length);
-  }
+  // Set as it will arrive, so what is written is what they will read.
+  const { size, lineHeight } = noteType(text || DEFAULT_PROMPT);
+  const type = { fontSize: `max(${Math.min(size, WRITING_MAX)}cqi, 1rem)`, lineHeight };
 
   if (sent) {
     return (
-      <SendCard>
-        {header}
-        <CardBody tone="tint">
-          <div ref={successRef} tabIndex={-1} className="relative focus:outline-none">
-            {/* The note just written folds over and slips away (decorative). */}
-            <div
-              aria-hidden="true"
-              className="fold-away pointer-events-none absolute inset-x-0 top-0 h-40 rounded-control border border-edge/40 bg-raised p-5"
-            >
-              <span className="block h-2.5 w-4/5 rounded-full bg-line" />
-              <span className="mt-3 block h-2.5 w-3/5 rounded-full bg-line" />
-              <span className="mt-3 block h-2.5 w-2/3 rounded-full bg-line" />
+      <div>
+        <div ref={successRef} tabIndex={-1} className="focus:outline-none">
+          <div className="enter space-y-5">
+            <div className="flex items-start gap-4">
+              <SentMark />
+              <p
+                role="status"
+                className="min-w-0 font-display text-[2.1rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]"
+              >
+                Sent to @{username}.
+              </p>
             </div>
-            <div className="enter space-y-5 [--i:7]">
-              <div className="flex items-start gap-4">
-                <SentMark />
-                <p
-                  role="status"
-                  className="min-w-0 font-display text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
-                >
-                  Sent to @{username}.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <button type="button" className={buttonStyles.quiet} onClick={onWriteAnother}>
-                  Write another message
-                </button>
-                <Link
-                  href="/signup"
-                  className={cx(buttonStyles.link, "inline-flex min-h-11 items-center")}
-                >
-                  Get your own link
-                </Link>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <button type="button" className={buttonStyles.quiet} onClick={onWriteAnother}>
+                Write another message
+              </button>
+              <Link
+                href="/signup"
+                className={cx(buttonStyles.link, "inline-flex min-h-11 items-center")}
+              >
+                Get your own link
+              </Link>
             </div>
           </div>
-        </CardBody>
-      </SendCard>
+        </div>
+        {/* The note just written slips away below; nothing waits for it. */}
+        <div aria-hidden="true" className="note-leaving mt-8 motion-reduce:hidden">
+          <div>
+            <Sheet seed={username} className="fold-away">
+              <NoteNames seed={username} to={<b>@{username}</b>} />
+              <p className="note-text" style={type}>
+                {text}
+              </p>
+            </Sheet>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -134,75 +135,65 @@ function ComposeRound({
 
       {state.message && !bodyError ? <Notice tone="error">{state.message}</Notice> : null}
 
-      <SendCard>
-        {header}
-        <CardBody tone="tint">
-          <label htmlFor="body" className="sr-only">
-            Your message to @{username}
-          </label>
+      <Sheet seed={username} className="note-write settle">
+        <NoteNames
+          seed={username}
+          inkDelay={INK_DELAY_MS}
+          to={
+            <>
+              <h1 className="inline font-bold">@{username}</h1>
+              {displayName ? <span className="ml-2 opacity-75">{displayName}</span> : null}
+            </>
+          }
+        />
+        <label htmlFor="body" className="sr-only">
+          Your message to @{username}
+        </label>
+        <div className="note-text grow" style={type}>
+          {/* The copy sets the height, so the note grows as it is written on. */}
+          <span aria-hidden="true" className="grow-copy">
+            {text || DEFAULT_PROMPT}{" "}
+          </span>
           <textarea
             ref={textareaRef}
             id="body"
             name="body"
             required
-            rows={4}
+            rows={3}
             defaultValue={state.values?.body}
-            placeholder={`Write something for @${username}...`}
-            onChange={(event) => setLength(countCharacters(event.target.value))}
+            placeholder={DEFAULT_PROMPT}
+            onChange={(event) => setText(event.target.value)}
             aria-invalid={bodyError || over ? true : undefined}
             aria-describedby="body-count body-help"
-            className="block w-full resize-y bg-transparent font-display text-[1.3rem] leading-snug font-semibold tracking-[-0.01em] text-ink caret-mark-ink placeholder:font-medium placeholder:text-muted focus:outline-none"
           />
+        </div>
 
-          {length === 0 ? (
-            <div role="group" aria-label="Message openers" className="mt-4 flex flex-wrap gap-2">
-              {OPENERS.map((opener) => (
-                <button
-                  key={opener}
-                  type="button"
-                  onClick={() => applyOpener(opener)}
-                  className="min-h-11 cursor-pointer rounded-full bg-raised px-4 text-[0.92rem] font-bold text-ink shadow-[0_2px_0_0_rgb(27_25_21/0.12)] transition-[translate,box-shadow] duration-(--duration-quick) hover:shadow-[0_3px_0_0_rgb(27_25_21/0.2)] motion-safe:hover:-translate-y-px"
-                >
-                  {opener}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {bodyError ? (
-            <p role="alert" className="mt-4 text-[0.95rem] font-bold text-danger">
-              {bodyError}
-            </p>
-          ) : null}
-
-          <p className="mt-4 flex justify-end">
-            <span
-              id="body-count"
-              className={cx(
-                "font-display text-[0.9rem] tabular-nums transition-colors duration-(--duration-base)",
-                over ? "font-bold text-danger" : "text-muted",
-              )}
-            >
-              {over
-                ? `${(length - MESSAGE_MAX_LENGTH).toLocaleString("en")} over`
-                : `${(MESSAGE_MAX_LENGTH - length).toLocaleString("en")} left`}
-              <span className="sr-only"> characters</span>
-            </span>
+        {bodyError ? (
+          <p role="alert" className="note-line note-error mb-2">
+            {bodyError}
           </p>
-        </CardBody>
-      </SendCard>
+        ) : null}
 
-      <p
-        id="body-help"
-        className="flex items-center justify-center gap-2 text-[0.92rem] text-muted"
-      >
-        <LockIcon />
+        {MESSAGE_MAX_LENGTH - length <= COUNT_FROM ? (
+          <p
+            id="body-count"
+            className={cx("note-line mt-auto text-right tabular-nums", over && "note-error")}
+          >
+            {over
+              ? `${(length - MESSAGE_MAX_LENGTH).toLocaleString("en")} over`
+              : `${MESSAGE_MAX_LENGTH - length} left`}
+            <span className="sr-only"> characters</span>
+          </p>
+        ) : null}
+      </Sheet>
+
+      <p id="body-help" className="text-center text-[0.95rem] text-muted">
         They won&rsquo;t see who you are.
       </p>
       <SubmitButton
         variant="primary"
         pendingLabel="Sending..."
-        className="min-h-14 w-full text-[1.05rem] shadow-[0_4px_0_0_rgb(0_0_0/0.35)]"
+        className="min-h-14 w-full text-[1.05rem]"
       >
         Send anonymously
       </SubmitButton>
@@ -215,7 +206,7 @@ function SentMark() {
   return (
     <span
       aria-hidden="true"
-      className="mt-0.5 inline-flex size-10 shrink-0 animate-pop items-center justify-center rounded-full bg-mark text-on-mark [animation-delay:480ms]"
+      className="mt-0.5 inline-flex size-10 shrink-0 animate-pop items-center justify-center rounded-full bg-mark text-on-mark "
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3">
         <path
@@ -223,7 +214,7 @@ function SentMark() {
           pathLength="1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="draw [--draw-delay:620ms]"
+          className="draw [--draw-delay:160ms]"
         />
       </svg>
     </span>
