@@ -132,7 +132,7 @@ This log records material decisions. Add new entries rather than silently changi
 
 ## ADR-017: Layered, recipient-aware submission limits
 
-**Status:** Accepted. Refines ADR-012. Migration `20261219010000` (not yet applied to the hosted project).
+**Status:** Accepted. Refines ADR-012. Migration `20261219010000`. The numbers below are superseded by ADR-037; the design stands.
 
 **Context:** The MVP limited each IP address (30 per hour) and each recipient (200 per hour, shared). One person on one address could not exhaust a recipient alone, but a person rotating addresses, or a small coordinated group, could fill the shared allowance and block every genuine sender for the rest of the hour. Full IPv6 addresses made rotation free: one device controls a whole /64.
 
@@ -409,3 +409,20 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 - The third paper is white rather than cream, so it shows against the page.
 
 **Consequences:** each inbox view costs up to six extra page renders and their queries, all under the same RLS. A message loaded ahead is held in the owner's browser memory; signing out clears it (tested). Someone looking over the owner's shoulder can now read new messages in the inbox list. Moving functions to Dublin takes effect on the next deployment.
+
+## ADR-037: Sending limits sized for a group, not one person
+
+**Status:** Proposed (awaiting review). Changes the numbers in ADR-017.
+
+**Context:** people share their link in group chats. Everyone on one Wi-Fi, and often on one mobile carrier, reaches the server from one address, and ADR-017 allowed an address 3 messages to one person in 10 minutes. The fourth friend was refused. The live counters showed the limit had refused messages at least twice. Refused attempts also counted, so trying again made the wait longer for everyone at that address.
+
+**Decision:**
+
+1. Raise every sending limit to fit a group behind one address: 30 messages to one person per 10 minutes, 100 per hour and 300 per day. The full table is in `docs/DATABASE.md`.
+2. Raise the pressure point from 50 to 300 messages an hour. At 50, the 100 per address could never be reached.
+3. A refused message no longer uses up the limit that refused it.
+4. Sign-in, sign-up and password reset limits do not change.
+
+**Trade-offs:** one address can now send someone up to 100 messages an hour, where it could send 5. Filling an inbox's hourly allowance takes about 14 networks instead of 55. A flood at the 1,000 cap with the longest messages stores roughly 2 to 8 MB an hour, which matters on a 500 MB free database if it runs for days. The owner can pause the inbox at any time.
+
+**Considered:** removing the limits (one script could then fill an inbox and the database); a cookie or fingerprint to tell people at one address apart (a script drops the cookie, and a fingerprint identifies senders, which breaks the promise of anonymity). If floods do happen, a challenge shown only under pressure, as described in ADR-017, is the next step.

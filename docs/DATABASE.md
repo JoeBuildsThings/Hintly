@@ -6,13 +6,14 @@
 
 ## Migrations
 
-| Version          | File                                | Hosted status                                |
-| ---------------- | ----------------------------------- | -------------------------------------------- |
-| `20261218223934` | `initial_schema.sql`                | Applied and verified on 2026-12-18.          |
-| `20261218233000` | `harden_access_and_rate_limits.sql` | **Not applied yet.** Apply before launching. |
-| `20261219010000` | `resilient_rate_limits.sql`         | **Not applied yet.** Apply after the above.  |
-| `20261219120000` | `inbox_keyset_index.sql`            | **Not applied yet.** Apply after the above.  |
-| `20261221090000` | `retired_usernames.sql`             | **Not applied yet.** Apply after the above.  |
+| Version          | File                                | Hosted status                             |
+| ---------------- | ----------------------------------- | ----------------------------------------- |
+| `20261218223934` | `initial_schema.sql`                | Applied and verified on 2026-12-18.       |
+| `20261218233000` | `harden_access_and_rate_limits.sql` | Applied (recorded in the hosted history). |
+| `20261219010000` | `resilient_rate_limits.sql`         | Applied (recorded in the hosted history). |
+| `20261219120000` | `inbox_keyset_index.sql`            | Applied (recorded in the hosted history). |
+| `20261221090000` | `retired_usernames.sql`             | Applied and verified on 2026-12-22.       |
+| `20261222090000` | `looser_sending_limits.sql`         | Applied and verified on 2026-12-22.       |
 
 Applied migrations are never edited or deleted. Changes go into a new migration. Apply pending migrations, in order, with `npx supabase@3.7.0 db push` after linking the project (see `docs/DEPLOYMENT.md`). The inbox keyset index (`20261219120000`) replaces `messages_recipient_created_idx` with `(recipient_id, created_at desc, id desc)` for the inbox's composite cursor; it changes no permissions. The application code on this branch expects the earlier migrations: it calls the four-argument `submit_anonymous_message` and `check_auth_rate_limit` and the new `record_failed_sign_in`, which exist only after `20261219010000`.
 
@@ -85,17 +86,17 @@ All windows are sliding (see above). "Address" means the client key, "network" t
 
 | Applies to                      | Limit                                                                                                                                                                                                                             | Counts                                                                                                                   |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Sender address, any recipient   | 5 per minute, 30 per hour, 100 per day                                                                                                                                                                                            | every attempt, including unknown usernames                                                                               |
-| Sender network, any recipient   | 120 per hour                                                                                                                                                                                                                      | every attempt                                                                                                            |
-| Sender address to one recipient | 3 per 10 minutes, 5 per hour, 10 per day                                                                                                                                                                                          | attempts that reach this check                                                                                           |
-| Network to one recipient        | 10 per hour, 30 per day                                                                                                                                                                                                           | attempts that reach this check                                                                                           |
-| Recipient under pressure        | when the recipient has accepted 50 or more messages in the last hour: 1 per hour per address and 3 per hour per network                                                                                                           | attempts that reach this check                                                                                           |
-| Recipient (aggregate safety)    | 200 accepted messages per hour                                                                                                                                                                                                    | accepted messages only, exact under concurrency                                                                          |
+| Sender address, any recipient   | 30 per minute, 300 per hour, 1,000 per day                                                                                                                                                                                        | allowed attempts, including unknown usernames                                                                            |
+| Sender network, any recipient   | 1,000 per hour                                                                                                                                                                                                                    | allowed attempts                                                                                                         |
+| Sender address to one recipient | 30 per 10 minutes, 100 per hour, 300 per day                                                                                                                                                                                      | allowed attempts that reach this check                                                                                   |
+| Network to one recipient        | 200 per hour, 600 per day                                                                                                                                                                                                         | allowed attempts that reach this check                                                                                   |
+| Recipient under pressure        | when the recipient has accepted 300 or more messages in the last hour: 20 per hour per address and 60 per hour per network                                                                                                        | allowed attempts that reach this check                                                                                   |
+| Recipient (aggregate safety)    | 1,000 accepted messages per hour                                                                                                                                                                                                  | accepted messages only, exact under concurrency                                                                          |
 | Sign-in                         | 10 per 15 minutes per address, 100 per 15 minutes per network; unknown browsers refused while the account has 10 or more failed passwords in 15 minutes; a known device is refused only after 5 failures of its own in 15 minutes | address and network: every attempt; failures: only passwords Supabase rejected; cleared by a successful sign-in or reset |
 | Sign-up                         | 5 per hour per address, 20 per hour per network, 3 per hour per email address                                                                                                                                                     | address and network: every attempt; email: allowed requests only                                                         |
 | Password reset                  | 5 per hour per address, 20 per hour per network, 5 per hour per email address; independent of sign-in failures                                                                                                                    | address and network: every attempt; email: allowed requests only                                                         |
 
-Paused and unknown recipients do not touch the recipient's counters. Why these layers, and what they do not stop, is in ADR-017 and `docs/SECURITY.md` section 10.
+Paused and unknown recipients do not touch the recipient's counters. A refused message does not use up the limit that refused it, so trying again never lengthens the wait. The numbers are sized for a group chat behind one address (ADR-037). Why these layers, and what they do not stop, is in ADR-017 and `docs/SECURITY.md` section 10.
 
 ### What relationship data is stored, and for how long
 
@@ -116,7 +117,7 @@ No row names both a sender key and a recipient; `tests/integration/rate-limits.t
 
 `private.prune_rate_limit_counters(batch_size default 5000, max_batches default 100)` deletes rows whose `expires_at` has passed, in batches so a backlog never holds long locks, and returns how many it deleted. Request handling no longer deletes anything.
 
-It is meant to run every 15 minutes from **pg_cron**, which Supabase provides as a Postgres extension (no extra service). The migration deliberately does not enable pg_cron or schedule a job. For each environment:
+It is meant to run every 15 minutes from **pg_cron**, which Supabase provides as a Postgres extension (no extra service). The migration deliberately does not enable pg_cron or schedule a job. It has been scheduled on the hosted project since 2026-12-22. For each environment:
 
 1. Enable pg_cron: Supabase Dashboard, Integrations > Cron (or Database > Extensions > `pg_cron`).
 2. Run `supabase/ops/schedule-rate-limit-cleanup.sql` as `postgres` in the SQL editor. It schedules the prune job and a daily trim of `cron.job_run_details` to seven days. Re-running it is safe.
@@ -129,10 +130,10 @@ Monitoring: `select count(*) filter (where expires_at < now()) as expired, count
 Integration tests run against a real Supabase stack, locally and in CI:
 
 - `tests/integration/rls.test.ts`: cross-account denial for every table and operation, column-level restrictions, the absence of direct insert paths, the service role's lack of table access, input bounds, the paused-inbox check and account-deletion cascades, through separate anonymous, authenticated and service-role clients.
-- `tests/integration/rate-limits.test.ts`: every limit in the table above, IPv6 /64 and network rotation, recipient pressure, a 230-message concurrent flood held to exactly 200, a concurrent race on one pair, the pause race (proving through `pg_blocking_pids` that the submission waited on the pausing transaction's lock), auth throttling that refused attempts cannot renew, known-device exemption and its own limit, clearing on success, recovery during an attack, pair-tag privacy and retention, the legacy wrappers, the sliding-window estimate, expiry and pruning.
+- `tests/integration/rate-limits.test.ts`: every limit in the table above, IPv6 /64 and network rotation, recipient pressure, a concurrent flood held to exactly 1,000, a concurrent race on one pair, the pause race (proving through `pg_blocking_pids` that the submission waited on the pausing transaction's lock), auth throttling that refused attempts cannot renew, known-device exemption and its own limit, clearing on success, recovery during an attack, pair-tag privacy and retention, the legacy wrappers, the sliding-window estimate, expiry and pruning.
 - `tests/integration/password-change.test.ts`: Supabase Auth refuses a password change from a password session and allows it from a recovery session; recovery links are single use.
 - `tests/integration/permissions.test.ts`: catalog checks of which roles can execute which function signatures (overloads included), the legacy wrappers' comments, the deferred contract script (run inside a rolled-back transaction), empty search paths, RLS on every table, the exact table grants, private-schema isolation and the new default privileges.
 
 The race, expiry and catalog tests use a direct connection to the local database (`SUPABASE_TEST_DB_URL`), which refuses non-local hosts.
 
-The earlier post-application checks on the hosted project (tables, RLS enabled, policies, grants, empty search paths, indexes) were for the initial migration only. Repeat them after applying the two pending migrations, and run the catalog queries from `tests/integration/permissions.test.ts` against the hosted database.
+The earlier post-application checks on the hosted project (tables, RLS enabled, policies, grants, empty search paths, indexes) were for the initial migration only. Repeat them after applying later migrations, and run the catalog queries from `tests/integration/permissions.test.ts` against the hosted database.
