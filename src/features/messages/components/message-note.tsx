@@ -1,19 +1,17 @@
 "use client";
 
-import { ViewTransition, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { buttonStyles, cx } from "@/components/ui";
 
+import { PAPERS, type Paper } from "../note/paper";
 import { ANSWER_MAX_LENGTH, answerText } from "../story/answer";
-import { Note, PAPERS, type Paper } from "./note";
+import { Note } from "./note";
 import { ShareStory } from "./share-story";
-import { Unseal } from "./unseal";
 
-const paperNames: Record<Paper, string> = { amber: "Amber", black: "Black", cream: "Cream" };
+const paperNames: Record<Paper, string> = { amber: "Amber", black: "Black", white: "White" };
 
-/** The unfold (640ms with its delay) finishes before the ink goes on. */
-const INK_AFTER_UNSEAL_MS = 660;
-const INK_AFTER_SETTLE_MS = 220;
+const INK_DELAY_MS = 120;
 
 const slipSize = (answer: string) => (answer.length > 90 ? "slip slip-long" : "slip");
 
@@ -30,23 +28,16 @@ export function MessageNote({
   body,
   username,
   linkHost,
-  initial,
-  sealed,
 }: {
   id: string;
   body: string;
   username: string;
   linkHost: string;
-  initial: string;
-  /** Unread until now: it unfolds as it opens. */
-  sealed: boolean;
 }) {
-  // Kept from the first render: marking the message read refreshes the page.
-  const [arrivedSealed] = useState(sealed);
   const [paper, setPaper] = useState<Paper>("amber");
   const [answer, setAnswer] = useState<string | null>(null);
   const [fullScreen, setFullScreen] = useState(false);
-  const sheet = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLElement>(null);
   const hintId = useId();
   const paperGroup = useId();
 
@@ -59,109 +50,90 @@ export function MessageNote({
     sheet.current?.animate(
       [
         { transform: "none" },
-        { transform: "rotate(-1.6deg) scale(0.985)", offset: 0.35 },
+        { transform: "rotate(-1.4deg) scale(0.985)", offset: 0.35 },
         { transform: "none" },
       ],
-      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
   }
 
   return (
     <>
-      <article className={cx("note-frame", !arrivedSealed && "settle")}>
+      <article ref={sheet}>
         <h1 className="sr-only">Anonymous message</h1>
-        <Unseal sealed={arrivedSealed}>
-          <div ref={sheet}>
-            <Note
-              {...note}
-              inkDelay={arrivedSealed ? INK_AFTER_UNSEAL_MS : INK_AFTER_SETTLE_MS}
-              slip={
-                answer === null ? null : (
-                  <div className={cx(slipSize(answer), "slap")}>
-                    {/* The copy sets the height, so the slip grows as it is written on. */}
-                    <span aria-hidden="true" className="slip-copy">
-                      {answer || "Your answer"}{" "}
-                    </span>
-                    <textarea
-                      autoFocus
-                      rows={1}
-                      maxLength={ANSWER_MAX_LENGTH}
-                      value={answer}
-                      placeholder="Your answer"
-                      aria-label="Your answer"
-                      aria-describedby={hintId}
-                      onChange={(event) => setAnswer(event.target.value)}
-                      onBlur={() => {
-                        if (!written) setAnswer(null);
-                      }}
-                    />
-                  </div>
-                )
-              }
-            >
-              {(text) => (
-                // Paired with the inbox card of the same name (see the inbox list).
-                <ViewTransition name={`msg-${id}`} share="message-morph" default="none">
-                  {text}
-                </ViewTransition>
-              )}
-            </Note>
-          </div>
-        </Unseal>
+        <Note
+          {...note}
+          inkDelay={INK_DELAY_MS}
+          slip={
+            answer === null ? null : (
+              <div className={cx(slipSize(answer), "grow slap")}>
+                {/* The copy sets the height, so the slip grows as it is written on. */}
+                <span aria-hidden="true" className="grow-copy">
+                  {answer || "Your answer"}{" "}
+                </span>
+                <textarea
+                  autoFocus
+                  rows={1}
+                  maxLength={ANSWER_MAX_LENGTH}
+                  value={answer}
+                  placeholder="Your answer"
+                  aria-label="Your answer"
+                  aria-describedby={hintId}
+                  onChange={(event) => setAnswer(event.target.value)}
+                  onBlur={() => {
+                    if (!written) setAnswer(null);
+                  }}
+                />
+              </div>
+            )
+          }
+        />
       </article>
 
-      <div className="note-frame mt-8 space-y-7">
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className={buttonStyles.quiet}
-              // Keeps focus on an empty slip: its blur would remove it first,
-              // and this tap would then add it back.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setAnswer(answer === null ? "" : null)}
-            >
-              {answer === null ? "Add your answer" : "Remove answer"}
-            </button>
-            <button
-              type="button"
-              className={buttonStyles.quiet}
-              onClick={() => setFullScreen(true)}
-            >
-              Full screen
-            </button>
-          </div>
-          {answer === null ? null : (
-            <p id={hintId} className="enter text-[0.92rem] text-muted">
-              Your answer is never saved.
-            </p>
-          )}
-        </div>
-
-        <fieldset>
-          <legend className="text-[0.98rem] font-bold">Paper</legend>
-          <div className="-ml-1.5 flex">
-            {PAPERS.map((choice) => (
-              <label key={choice} className="swatch" data-paper={choice}>
-                <input
-                  type="radio"
-                  name={paperGroup}
-                  className="sr-only"
-                  checked={paper === choice}
-                  onChange={() => changePaper(choice)}
-                />
-                <span aria-hidden="true" />
-                <span className="sr-only">{paperNames[choice]}</span>
-              </label>
-            ))}
-          </div>
+      <div className="mt-5 flex items-center justify-between gap-4">
+        <fieldset className="-ml-2 flex">
+          <legend className="sr-only">Paper</legend>
+          {PAPERS.map((choice) => (
+            <label key={choice} className="swatch" data-paper={choice}>
+              <input
+                type="radio"
+                name={paperGroup}
+                className="sr-only"
+                checked={paper === choice}
+                onChange={() => changePaper(choice)}
+              />
+              <span aria-hidden="true" />
+              <span className="sr-only">{paperNames[choice]}</span>
+            </label>
+          ))}
         </fieldset>
+        <button
+          type="button"
+          className={cx(buttonStyles.link, "min-h-11")}
+          // Keeps focus on an empty slip: its blur would remove it first, and
+          // this tap would then add it back.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setAnswer(answer === null ? "" : null)}
+        >
+          {answer === null ? "Add your answer" : "Remove answer"}
+        </button>
+      </div>
+      {answer === null ? null : (
+        <p id={hintId} className="enter text-right text-[0.92rem] text-muted">
+          Never saved, never sent.
+        </p>
+      )}
 
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" className={buttonStyles.primary} onClick={() => setFullScreen(true)}>
+          Full screen
+        </button>
         <ShareStory
+          id={id}
           body={body}
           link={`${linkHost}/u/${username}`}
           username={username}
-          initial={initial}
+          paper={paper}
           answer={written ?? ""}
         />
       </div>

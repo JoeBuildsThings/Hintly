@@ -167,21 +167,12 @@ export function PageShell({
   children: ReactNode;
   /** Set by loading.tsx: the skeleton fades in and out without moving. */
   placeholder?: boolean;
-  /**
-   * narrow: reading pages. wide: grids such as the inbox. stage: pages built
-   * on a full-width Stage, which set their own inner widths.
-   */
-  width?: "narrow" | "wide" | "stage";
+  /** narrow: reading pages. wide: grids such as the inbox. */
+  width?: "narrow" | "wide";
 }) {
   return (
     <PageTransition variant={placeholder ? "placeholder" : "page"}>
-      <main
-        id="main"
-        className={cx(
-          "pb-24",
-          width === "stage" ? "w-full pt-2 sm:pt-4" : cx(frameWidth[width], "pt-4 sm:pt-10"),
-        )}
-      >
+      <main id="main" className={cx("pt-4 pb-20 sm:pt-8", frameWidth[width])}>
         {children}
       </main>
     </PageTransition>

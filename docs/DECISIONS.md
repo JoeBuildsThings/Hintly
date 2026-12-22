@@ -313,6 +313,8 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 
 ## ADR-031: The Hintly card and the graphite stage
 
+**Superseded in part by ADR-036** (the note replaces the card, and the stage panel is gone).
+
 **Status:** Proposed (awaiting review).
 
 **Context:** pages read as a plain blog: a message was text on a sheet, and the send page was a form. Anonymous messaging apps (NGL, Tellonym), rendered and measured in December 2026, build both ends on one card: a neutral strip with the owner and a prompt, and a coloured body for the words. Their colours (pink to orange gradients) and their invented "people just tapped the button" counters are not used.
@@ -331,6 +333,8 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Consequences:** sign-in, account, settings, 404 and privacy pages still use the earlier layout and the narrow header until part B, so the header widens and narrows when moving between them on desktop. The send button is cream on graphite in both themes.
 
 ## ADR-032: Paper grain, sealed notes and shorter copy
+
+**Superseded in part by ADR-036** (unread notes are no longer sealed).
 
 **Status:** Proposed (awaiting review).
 
@@ -385,7 +389,23 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 - Each note's tear and ink are generated from the message id (`note/torn.ts`, `note/ink.ts`), so they are stable and differ between notes. The id is hashed for looks only.
 - The message is set as large as it fits (`note/type.ts`). The size is estimated from average letter widths on the server, so the text never resizes after it appears; sizes are relative to the note's width.
 - The owner writes an answer straight onto a slip over the note's corner. The rules in ADR-034 hold: no name, no form, never sent.
-- Three papers (amber, black, cream) are a choice for the moment and are not stored.
+- Three papers (amber, black, white) are a choice for the moment and are not stored.
 - "Full screen" opens the note alone in a native `<dialog>`; a tap anywhere or Escape closes it. Its Close button fades after two seconds so it stays out of the screenshot, and stays visible when focused by keyboard.
 
-**Consequences:** the send page, inbox, home page and story image still use the ADR-031 card until the note is approved for them. A browser's own address bar still shows in a full-screen screenshot; an iPhone gives web pages no way to hide it.
+**Consequences:** a browser's own address bar still shows in a full-screen screenshot; an iPhone gives web pages no way to hide it.
+
+## ADR-036: One note everywhere, nothing to wait for
+
+**Status:** Proposed (awaiting review).
+
+**Context:** the owner reported that opening a sealed message wasted time, that the app felt slow to respond, that the pages felt cluttered, and that the moving line of example prompts on the home page had no reason to be there. The functions ran in Washington, D.C. (`iad1`, Vercel's default) while the database is in Ireland (`eu-west-1`), so every query crossed the Atlantic, and the inbox asked its questions one after another.
+
+**Decision:**
+
+- **No seal.** An unread message shows its words in the inbox at once, on amber paper with "New" beside the time; a read one is on white paper. Nothing unfolds. This replaces the ADR-032 promise that an unread message's words stay out of the inbox page. Only the owner can load that page, as before, and a message is still marked read only when its own page is opened.
+- **Speed.** `vercel.json` runs the functions in Dublin (`dub1`), beside the database. The inbox and message pages ask for the profile, messages and unread count together. The first six messages in the inbox are loaded ahead (`prefetch`), so opening one needs no trip to the server. Page changes are a 110ms fade (280ms before). The story image is first drawn 1.2 seconds after the page appears, so it does not compete with the first tap.
+- **One note.** The torn note of ADR-035 is also the send page (the sender writes on it), the inbox, the home page example and the story image. The rounded card and the dark stage panel are removed.
+- **Less on each page.** Removed: the prompt strip and second example on the home page, the message openers and the padlock on the send page, the character count until 200 are left, the "Your link" heading in the inbox, and the line under "Share to story".
+- The third paper is white rather than cream, so it shows against the page.
+
+**Consequences:** each inbox view costs up to six extra page renders and their queries, all under the same RLS. A message loaded ahead is held in the owner's browser memory; signing out clears it (tested). Someone looking over the owner's shoulder can now read new messages in the inbox list. Moving functions to Dublin takes effect on the next deployment.

@@ -1,24 +1,26 @@
 import { type Measure, characters, fitText } from "./fit";
 
 /*
- * The owner's answer, drawn on the story under the message card. It is typed
+ * The owner's answer, drawn on the story as a slip over the note's corner. It is typed
  * on the message page and only ever drawn into the image on the device: it is
  * never sent to the server or stored.
  */
 
 /** Longest answer, in characters as a reader counts them (emoji count once). */
 export const ANSWER_MAX_LENGTH = 200;
-/** The answer is as wide as the card (900) less a little air each side. */
-export const ANSWER_WIDTH = 860;
-export const ANSWER_HEIGHT = 480;
-export const ANSWER_LINE_HEIGHT = 1.15;
-/** With an answer, the message keeps this much height inside the card. */
+/** The text on the slip, inside its padding (see .slip in globals.css). */
+export const ANSWER_WIDTH = 648;
+export const ANSWER_HEIGHT = 440;
+export const ANSWER_LINE_HEIGHT = 1.18;
+export const SLIP_PAD_X = 45;
+export const SLIP_PAD_Y = 42;
+/** How far the slip lies over the note's bottom edge. */
+export const SLIP_OVERLAP = 31;
+/** With an answer, the message keeps this much height on the note. */
 export const STORY_TEXT_HEIGHT_WITH_ANSWER = 560;
-/** Space between the card and the answer. */
-export const STORY_GAP = 70;
 
 const STORY_HEIGHT = 1920;
-const ANSWER_SIZES = Array.from({ length: (72 - 36) / 4 + 1 }, (_, index) => 72 - index * 4);
+const ANSWER_SIZES = [56, 52, 48, 44, 40];
 
 /** The answer to draw, or null when there is none. */
 export function answerText(raw: string): string | null {
@@ -39,14 +41,14 @@ export function fitAnswer(
   });
 }
 
-/** Centres the card, and the answer below it, as one block on the story. */
+/** Centres the note, and the slip over its bottom edge, as one block. */
 export function placeStory(
-  cardHeight: number,
-  answerHeight: number,
-): { cardTop: number; answerTop: number | null } {
-  if (answerHeight <= 0) {
-    return { cardTop: Math.round((STORY_HEIGHT - cardHeight) / 2), answerTop: null };
+  noteHeight: number,
+  slipHeight: number,
+): { noteTop: number; slipTop: number | null } {
+  if (slipHeight <= 0) {
+    return { noteTop: Math.round((STORY_HEIGHT - noteHeight) / 2), slipTop: null };
   }
-  const cardTop = Math.round((STORY_HEIGHT - (cardHeight + STORY_GAP + answerHeight)) / 2);
-  return { cardTop, answerTop: cardTop + cardHeight + STORY_GAP };
+  const noteTop = Math.round((STORY_HEIGHT - (noteHeight + slipHeight - SLIP_OVERLAP)) / 2);
+  return { noteTop, slipTop: noteTop + noteHeight - SLIP_OVERLAP };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { INK_BAR, inkPath } from "@/features/messages/note/ink";
-import { seedFrom, tornBottom } from "@/features/messages/note/torn";
+import { seedFrom, tornBottom, tornEdge } from "@/features/messages/note/torn";
 
 /** The y offsets, in px from the bottom edge, in the order they are drawn. */
 function offsets(clip: string): number[] {
@@ -31,6 +31,15 @@ describe("tornBottom", () => {
         expect(y).toBeLessThanOrEqual(14);
       }
     }
+  });
+});
+
+describe("tornEdge", () => {
+  it("scales the same tear up for the story image", () => {
+    const small = tornEdge(9, 14);
+    const large = tornEdge(9, 28);
+    expect(large.map(([x]) => x)).toEqual(small.map(([x]) => x));
+    small.forEach(([, y], index) => expect(large[index]?.[1]).toBeCloseTo(y * 2, 5));
   });
 });
 

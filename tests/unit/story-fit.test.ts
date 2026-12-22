@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  STORY_LINE_HEIGHT,
   STORY_TEXT_HEIGHT,
   STORY_TEXT_WIDTH,
   fitStory,
+  noteHeight,
+  storyLineHeight,
   wrapText,
 } from "@/features/messages/story/fit";
+import { noteType } from "@/features/messages/note/type";
 
 /** Fake measurer: every character is half the font size wide. */
 const measureAt = (size: number) => (text: string) => Array.from(text).length * size * 0.5;
@@ -35,20 +37,28 @@ describe("wrapText", () => {
 });
 
 describe("fitStory", () => {
-  it("draws short text at the largest size on one line", () => {
-    expect(fitStory("Hello", measureAt)).toEqual({ size: 88, lines: ["Hello"] });
+  it("draws a short message as large as the note on screen does", () => {
+    const { size, lines } = fitStory("Hello", measureAt);
+    expect(size).toBe(Math.round(noteType("Hello").size * 9));
+    expect(lines).toEqual(["Hello"]);
   });
 
   it("shrinks and ends with an ellipsis when even the smallest size overflows", () => {
     const { size, lines } = fitStory("a".repeat(2000), measureAt);
     expect(size).toBe(40);
     expect(lines.at(-1)?.endsWith("…")).toBe(true);
-    expect(lines.length).toBe(Math.floor(STORY_TEXT_HEIGHT / (40 * STORY_LINE_HEIGHT)));
+    expect(lines.length).toBe(Math.floor(STORY_TEXT_HEIGHT / (40 * storyLineHeight(40))));
     expect(lines.every((line) => measureAt(40)(line) <= STORY_TEXT_WIDTH)).toBe(true);
   });
+});
 
-  it("fits the amber body of the story card", () => {
-    expect(STORY_TEXT_WIDTH).toBe(760);
-    expect(STORY_TEXT_HEIGHT).toBe(1000);
+describe("noteHeight", () => {
+  it("keeps the note's shape for a few words and grows for many", () => {
+    expect(noteHeight(100)).toBe(noteHeight(200));
+    expect(noteHeight(STORY_TEXT_HEIGHT)).toBeGreaterThan(noteHeight(200));
+  });
+
+  it("leaves room above and below for a story's own controls", () => {
+    expect(noteHeight(STORY_TEXT_HEIGHT)).toBeLessThanOrEqual(1920 - 2 * 200);
   });
 });

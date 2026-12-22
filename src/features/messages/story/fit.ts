@@ -1,10 +1,39 @@
-/** Width of the text inside the story card's amber body (900 less 70 each side). */
-export const STORY_TEXT_WIDTH = 760;
-/** Height the message may fill inside that body on the 1920px story. */
-export const STORY_TEXT_HEIGHT = 1000;
-export const STORY_LINE_HEIGHT = 1.18;
+import { lineHeightFor, noteType } from "../note/type";
 
-const SIZES = Array.from({ length: (88 - 40) / 4 + 1 }, (_, index) => 88 - index * 4);
+/*
+ * The story draws the note from the message page, 900px wide on 1080. One
+ * cqi of the note on screen is STORY_UNIT here, so the two keep one layout.
+ */
+export const STORY_UNIT = 9;
+/** Width of the text column, inside 7 units of padding each side. */
+export const STORY_TEXT_WIDTH = 86 * STORY_UNIT;
+/** Height the message may fill on the 1920px story. */
+export const STORY_TEXT_HEIGHT = 1000;
+/** Smallest text that still reads in a story. */
+const SMALLEST = 40;
+
+/** Vertical parts of the note, matching .note in globals.css. */
+export const NOTE_LAYOUT = {
+  padTop: 58,
+  row: 77,
+  rowGap: 7,
+  textTop: 63,
+  textBottom: 81,
+  mark: 50,
+  padBottom: 87,
+  minHeight: 118 * STORY_UNIT,
+} as const;
+
+/** Height of the whole note around a message this tall. */
+export function noteHeight(textHeight: number): number {
+  const { padTop, row, rowGap, textTop, textBottom, mark, padBottom, minHeight } = NOTE_LAYOUT;
+  const parts = padTop + row * 2 + rowGap + textTop + textHeight + textBottom + mark + padBottom;
+  return Math.max(minHeight, Math.ceil(parts));
+}
+
+export function storyLineHeight(size: number): number {
+  return lineHeightFor(size / STORY_UNIT);
+}
 
 export type Measure = (text: string) => number;
 
@@ -77,7 +106,8 @@ export type FitOptions = {
   sizes: number[];
   maxWidth: number;
   maxHeight: number;
-  lineHeight: number;
+  /** Line height as a multiple of the size, which it may depend on. */
+  lineHeight: number | ((size: number) => number);
 };
 
 /**
@@ -92,7 +122,8 @@ export function fitText(
   const smallest = sizes.at(-1) ?? 1;
   for (const size of sizes) {
     const measure = measureAt(size);
-    const maxLines = Math.max(1, Math.floor(maxHeight / (size * lineHeight)));
+    const leading = typeof lineHeight === "number" ? lineHeight : lineHeight(size);
+    const maxLines = Math.max(1, Math.floor(maxHeight / (size * leading)));
     const lines = wrapText(text, maxWidth, measure);
     if (lines.length <= maxLines) return { size, lines };
     if (size === smallest) {
@@ -105,19 +136,25 @@ export function fitText(
 }
 
 /**
- * Picks the largest size (88 down to 40) at which the message fits the story,
- * and its lines. If it does not fit even at 40, the last line ends with "…".
- * With an answer below the card, the message gets less height (maxHeight).
+ * The message's size and lines on the story: the size the note has on screen,
+ * or the next one down (to 40) that really fits once measured. If it does not
+ * fit even at 40, the last line ends with "…". With an answer over the note's
+ * edge, the message gets less height (maxHeight).
  */
 export function fitStory(
   text: string,
   measureAt: (size: number) => Measure,
   options: { maxHeight?: number } = {},
 ): { size: number; lines: string[] } {
+  const sizes: number[] = [];
+  // Not rounded: half a pixel is enough to push a word onto the next line.
+  for (let size = noteType(text).size * STORY_UNIT; size > SMALLEST; size -= 4) {
+    sizes.push(size);
+  }
   return fitText(text, measureAt, {
-    sizes: SIZES,
+    sizes: [...sizes, SMALLEST],
     maxWidth: STORY_TEXT_WIDTH,
     maxHeight: options.maxHeight ?? STORY_TEXT_HEIGHT,
-    lineHeight: STORY_LINE_HEIGHT,
+    lineHeight: storyLineHeight,
   });
 }

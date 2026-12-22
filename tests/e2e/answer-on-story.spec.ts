@@ -28,10 +28,15 @@ test("the owner's answer is drawn on the story and never leaves the device", asy
   await visitor.close();
 
   await page.goto("/inbox");
-  await page.getByRole("link", { name: /^Sealed message: / }).click();
+  await page.getByRole("link", { name: /^New message: / }).click();
   await expect(page.locator("article")).toContainText("What is your favourite song?");
 
   const plain = await downloadStory(page);
+  // The story is drawn on the paper the owner picked.
+  await page.getByRole("radio", { name: "White" }).check({ force: true });
+  expect((await downloadStory(page)).equals(plain)).toBe(false);
+  await page.getByRole("radio", { name: "Amber" }).check({ force: true });
+  expect((await downloadStory(page)).equals(plain)).toBe(true);
 
   const answer = `Anything by Asa ${id}`;
   const sent: string[] = [];
@@ -52,7 +57,7 @@ test("the owner's answer is drawn on the story and never leaves the device", asy
 
   await page.getByRole("button", { name: "Add your answer" }).click();
   await slip.fill(answer);
-  await expect(page.getByText("Your answer is never saved.")).toBeVisible();
+  await expect(page.getByText("Never saved, never sent.")).toBeVisible();
 
   // Full screen is the note and the answer, with nothing else around them.
   await page.getByRole("radio", { name: "Black" }).check({ force: true });

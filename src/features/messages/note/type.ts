@@ -43,7 +43,8 @@ function words(paragraph: string): number[] {
   return widths;
 }
 
-function lineHeightFor(size: number): number {
+/** Line height for a size in cqi: tight when large, airy when small. */
+export function lineHeightFor(size: number): number {
   if (size >= 13) return 1.04;
   if (size >= 9) return 1.12;
   return size >= 6.5 ? 1.26 : 1.42;
