@@ -1,50 +1,77 @@
 # Hintly
 
-Hintly is a general-purpose anonymous messaging platform. People who receive messages create an account and manage their inbox. Anyone with a recipient's public link can send a message without creating an account.
+[![CI](https://github.com/JoeBuildsThings/Hintly/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JoeBuildsThings/Hintly/actions/workflows/ci.yml)
 
-Hintly is not tied to a university, faculty, employer, or other institution.
+Hintly lets people send you anonymous messages through one link you share. You need an account to receive messages. Nobody needs one to send them.
 
-## Product principles
+**Live site:** [hintlyanonymous.vercel.app](https://hintlyanonymous.vercel.app)
 
-- Receiving messages requires an authenticated recipient account.
-- Sending a message through a public link does not require sender registration.
-- Recipient-facing interfaces never reveal sender identity.
-- Do not promise absolute anonymity. The service may process limited technical data for security, abuse prevention, and operation.
-- Privacy, safety, accessibility, and clear consent are product requirements.
+## How it works
 
-## Planned stack
+1. Sign up, confirm your email and choose a username.
+2. Share your link, `/u/<username>`.
+3. Read messages in a private inbox. You can delete them, pause new ones, or turn one into a story image with your answer on it.
 
-- Next.js App Router and TypeScript
-- Tailwind CSS
-- Supabase Auth and PostgreSQL
-- `@supabase/ssr` for cookie-based Next.js sessions
-- Zod for server-side input validation
-- Vercel for hosting
-- PostgreSQL-backed rate limiting (ADR-012); Upstash Redis remains an option if load requires it
-- Vitest and Playwright for automated testing
+## What it protects
 
-## Current implementation status
+- **Private inboxes.** PostgreSQL Row Level Security lets recipients read only their own messages. The app does not rely on hidden buttons for this.
+- **Senders.** No sender identity is stored with a message, and the recipient sees only the text and roughly when it arrived.
+- **Accounts.** Sign in, sign up and password reset are rate limited, and guessing a password cannot lock the owner out.
+- **Spam.** Sending limits are enforced in the database. They count keyed hashes, never raw IP addresses.
+- **Leaving.** Deleting an account removes its messages at once and retires the username for good.
 
-The MVP core journey is implemented on the review branch and tested end to end against a local Supabase stack:
+Hintly is anonymous to the recipient, not untraceable. Hosting providers may keep standard request logs. The [privacy page](https://hintlyanonymous.vercel.app/privacy) explains this in plain language.
 
-- Recipients sign up with email and password (with email confirmation), choose a permanent username and get a share link `/u/<username>`.
-- Anyone with the link can send an anonymous message without an account.
-- Recipients read messages in a private inbox, mark them read by opening them, delete them, and pause or resume incoming messages.
-- Access control is enforced by PostgreSQL Row Level Security and least-privilege grants, with database rate limiting on submissions and authentication.
+## Stack
 
-Not done yet: deployment, abuse reporting, Google sign-in. See `docs/ROADMAP.md`, `docs/DATABASE.md` and `docs/DEPLOYMENT.md`.
+| Part           | Used for                                                        |
+| -------------- | --------------------------------------------------------------- |
+| Next.js, React | App Router pages and Server Actions, in strict TypeScript       |
+| Supabase       | Accounts, PostgreSQL, Row Level Security and database functions |
+| Zod            | Checking input on the server                                    |
+| Tailwind CSS   | Styling                                                         |
+| Vitest         | Unit tests, plus database and access tests                      |
+| Playwright     | Full journeys in a real browser                                 |
+| GitHub Actions | Every check above, on each pull request                         |
+| Vercel         | Hosting                                                         |
 
-## Project documentation
+## Known gaps
 
-- [Engineering instructions](AGENTS.md)
-- [Development guide](docs/DEVELOPMENT.md)
+- Recipients cannot report abuse from inside the app yet.
+- The Content Security Policy only reports problems. It does not block them yet.
+- Google sign in is not built.
+
+The [roadmap](docs/ROADMAP.md) tracks these.
+
+## Run it locally
+
+You need Node.js 22.12 or newer, and Docker for the local Supabase stack.
+
+```bash
+npm ci
+npx supabase@3.7.0 start
+```
+
+Copy `.env.example` to `.env.local` and fill it in with the values that Supabase prints. Then start the app:
+
+```bash
+npm run dev
+```
+
+Run the unit tests with `npm test`. The [development guide](docs/DEVELOPMENT.md) covers the database and browser tests.
+
+## Product rules
+
+- Receiving messages requires an account. Sending one never does.
+- Pages never reveal who sent a message.
+- Never promise absolute anonymity.
+- Hintly is for people aged 18 and over, and is not tied to any school, employer or other institution.
+
+## Documentation
+
 - [Architecture](docs/ARCHITECTURE.md)
+- [Architecture decisions](docs/DECISIONS.md)
+- [Security requirements](docs/SECURITY.md)
 - [Database schema and access model](docs/DATABASE.md)
 - [Deployment](docs/DEPLOYMENT.md)
-- [Security requirements](docs/SECURITY.md)
-- [Architecture decisions](docs/DECISIONS.md)
-- [Roadmap](docs/ROADMAP.md)
-
-## Development
-
-See `docs/ROADMAP.md` for the implementation sequence and `docs/DEVELOPMENT.md` for setup, scripts and the CI build gate. Keep secrets out of Git. Use `.env.example` for variable names and documentation only, never real credentials.
+- [Engineering instructions](AGENTS.md)
