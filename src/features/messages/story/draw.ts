@@ -1,5 +1,13 @@
 import { DEFAULT_PROMPT } from "@/features/profiles/prompt";
 
+import {
+  ANSWER_HEIGHT,
+  ANSWER_LINE_HEIGHT,
+  STORY_TEXT_HEIGHT_WITH_ANSWER,
+  answerText,
+  fitAnswer,
+  placeStory,
+} from "./answer";
 import { STORY_LINE_HEIGHT, STORY_TEXT_HEIGHT, fitStory } from "./fit";
 import { grainTile } from "./grain";
 
@@ -112,13 +120,16 @@ function roundedRect(
  * Draws a received message as a 1080x1920 story image, entirely in the
  * browser: the text never leaves the device, and the browser's own fonts draw
  * any emoji or script Bricolage lacks. The image is the card from the
- * message page, so the post matches what the owner saw.
+ * message page, so the post matches what the owner saw. An answer, if the
+ * owner typed one, is drawn large on the graphite below the card.
  */
 export async function drawStory(
   body: string,
   link: string,
   owner: { username: string; initial: string },
+  rawAnswer = "",
 ): Promise<Blob> {
+  const answer = answerText(rawAnswer);
   const family = bricolage();
   const bold = (size: number) => `700 ${size}px ${family}`;
   const medium = (size: number) => `500 ${size}px ${family}`;
@@ -137,16 +148,22 @@ export async function drawStory(
   context.fillStyle = COLORS.stage;
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
-  const { size, lines } = fitStory(body, (fontSize) => {
+  const measureAt = (fontSize: number) => {
     context.font = bold(fontSize);
-    return (text) => context.measureText(text).width;
-  });
+    return (text: string) => context.measureText(text).width;
+  };
+  const maxTextHeight = answer ? STORY_TEXT_HEIGHT_WITH_ANSWER : STORY_TEXT_HEIGHT;
+  const { size, lines } = fitStory(body, measureAt, { maxHeight: maxTextHeight });
   const lineHeight = size * STORY_LINE_HEIGHT;
-  const textHeight = Math.min(lines.length * lineHeight, STORY_TEXT_HEIGHT);
+  const textHeight = Math.min(lines.length * lineHeight, maxTextHeight);
+  const answerFit = answer ? fitAnswer(answer, measureAt) : null;
+  const answerHeight = answerFit
+    ? Math.min(answerFit.lines.length * answerFit.size * ANSWER_LINE_HEIGHT, ANSWER_HEIGHT)
+    : 0;
   const bodyHeight =
     BODY_PAD_TOP + textHeight + STAMP_GAP + STAMP_RULE_GAP + MARK_HEIGHT + BODY_PAD_BOTTOM;
   const cardHeight = STRIP + bodyHeight;
-  const top = Math.round((HEIGHT - cardHeight) / 2);
+  const { cardTop: top, answerTop } = placeStory(cardHeight, answerHeight);
   const right = CARD.x + CARD.width;
 
   // The lip under the card, then the strip and the body.
@@ -241,6 +258,20 @@ export async function drawStory(
   context.fillStyle = COLORS.onMark;
   context.font = medium(linkSize);
   context.fillText(link, linkLeft, stampY + MARK_HEIGHT / 2 + linkSize * 0.35);
+
+  // The owner's answer, on the graphite under the card, in the page's paper.
+  if (answerFit && answerTop !== null) {
+    const answerLineHeight = answerFit.size * ANSWER_LINE_HEIGHT;
+    context.fillStyle = COLORS.paper;
+    context.font = bold(answerFit.size);
+    answerFit.lines.forEach((line, index) => {
+      context.fillText(
+        line,
+        CARD.x + 20,
+        answerTop + (index + 1) * answerLineHeight - answerFit.size * 0.22,
+      );
+    });
+  }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(

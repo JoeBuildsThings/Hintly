@@ -361,3 +361,31 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Alternatives considered:** a `security definer` function `delete_own_account()` callable by `authenticated` (it puts a function that deletes from `auth.users` directly into the database, and a stolen session could call it without the password); soft delete with a grace period (keeps data the owner asked to remove, and needs a cleanup job); keeping usernames free after deletion (lets someone take over a departed person's link).
 
 **Consequences:** deletion is immediate and cannot be undone; there is no grace period. A retired name can never be used again, including by the same person signing up again. The checkbox is self-declared and stops no one determined to lie; it sets the terms and the audience. The admin client now also calls the Auth admin API, for this one operation. The migration must be applied before this code is deployed, or names deleted in between are never retired. A browser elsewhere stays signed in to a deleted account until its access token expires (up to an hour); it can read nothing, since the profile and messages are gone. A name being retired and claimed in the same few milliseconds can slip past the check; that is accepted (`docs/DATABASE.md`).
+
+## ADR-034: Answer on story, drawn on the device
+
+**Status:** Proposed (awaiting review).
+
+**Context:** owners share messages to their stories, and the usual post in this kind of app is the question with the owner's answer under it. The answer is the owner's own words about an anonymous message, so keeping it would add data Hintly does not need.
+
+**Decision:** the message page has an optional "Your answer" field (since ADR-035, a paper slip on the note itself) (up to 200 characters). The story image draws the message card as before and the answer large under it, in paper on graphite; with an answer the message keeps 560px of height instead of 1000 so both always fit (`story/answer.ts`, unit tested). The field has no name and no form, so it is never submitted, and nothing on the page sends it anywhere; the e2e test checks that no request carries it. The image is redrawn 250ms after typing stops so the image is ready before the tap (iOS needs a fresh tap to open the share sheet).
+
+**Consequences:** the answer is lost on leaving the page, by design. A very long answer is drawn smaller and cut with "…" at the bottom of its block.
+
+## ADR-035: The message page is a torn note made for screenshots
+
+**Status:** Proposed (awaiting review).
+
+**Context:** owners mostly share by screenshotting the message page into a group chat, where it is seen small. There the card looked like any rounded app card, nothing on it said the message was anonymous, and the screenshot caught the buttons around it.
+
+**Decision:**
+
+- The message is a torn paper note (`Note`): "From" with the sender inked out, "To @username", the message, the mark and the link. It replaces the monogram and the default prompt on this page.
+- The ink bar has a fixed size and is decoration only. Hintly has no sender name to cover, so the bar must never lift, thin, scale with a name or offer a reveal. Screen readers hear "From: Anonymous".
+- Each note's tear and ink are generated from the message id (`note/torn.ts`, `note/ink.ts`), so they are stable and differ between notes. The id is hashed for looks only.
+- The message is set as large as it fits (`note/type.ts`). The size is estimated from average letter widths on the server, so the text never resizes after it appears; sizes are relative to the note's width.
+- The owner writes an answer straight onto a slip over the note's corner. The rules in ADR-034 hold: no name, no form, never sent.
+- Three papers (amber, black, cream) are a choice for the moment and are not stored.
+- "Full screen" opens the note alone in a native `<dialog>`; a tap anywhere or Escape closes it. Its Close button fades after two seconds so it stays out of the screenshot, and stays visible when focused by keyboard.
+
+**Consequences:** the send page, inbox, home page and story image still use the ADR-031 card until the note is approved for them. A browser's own address bar still shows in a full-screen screenshot; an iPhone gives web pages no way to hide it.

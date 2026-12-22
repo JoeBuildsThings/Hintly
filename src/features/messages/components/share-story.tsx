@@ -8,6 +8,8 @@ import { drawStory } from "../story/draw";
 import { afterShareError, chooseStoryAction } from "../story/share";
 
 const FILE_NAME = "hintly-message.png";
+/** Wait this long after typing stops before redrawing the image. */
+const REDRAW_DELAY_MS = 250;
 
 function download(file: File) {
   const url = URL.createObjectURL(file);
@@ -22,41 +24,59 @@ function download(file: File) {
 }
 
 type Notice = "none" | "failed" | "tap-again";
+type Drawn = { answer: string; file: Promise<File> };
 
 /**
  * "Share to story": the phone's share sheet where files can be shared,
  * otherwise a download. The image is drawn ahead of the tap, because iOS only
  * opens the share sheet while the tap that asked for it is still fresh.
+ *
+ * The owner's answer, if any, is drawn with it on the device. Nothing here
+ * talks to the server.
  */
 export function ShareStory({
   body,
   link,
   username,
   initial,
+  answer,
 }: {
   body: string;
   link: string;
   username: string;
   initial: string;
+  /** The owner's answer, or an empty string. */
+  answer: string;
 }) {
-  const ready = useRef<Promise<File> | null>(null);
+  const drawn = useRef<Drawn | null>(null);
   const [notice, setNotice] = useState<Notice>("none");
   const noteId = useId();
 
   function prepare(): Promise<File> {
-    ready.current ??= drawStory(body, link, { username, initial }).then(
-      (blob) => new File([blob], FILE_NAME, { type: "image/png" }),
-    );
-    return ready.current;
+    if (drawn.current?.answer !== answer) {
+      const file = drawStory(body, link, { username, initial }, answer).then(
+        (blob) => new File([blob], FILE_NAME, { type: "image/png" }),
+      );
+      file.catch(() => {
+        if (drawn.current?.file === file) drawn.current = null;
+      });
+      drawn.current = { answer, file };
+    }
+    return drawn.current.file;
   }
 
+  // Redraw shortly after typing stops, so the image is ready before the tap.
   useEffect(() => {
-    prepare().catch(() => {
-      ready.current = null;
-    });
-    // Drawn once per message; nothing it draws changes on this page.
+    const timer = setTimeout(
+      () => {
+        prepare().catch(() => {});
+      },
+      drawn.current ? REDRAW_DELAY_MS : 0,
+    );
+    return () => clearTimeout(timer);
+    // Redrawn only when the answer changes; nothing else on this page does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [answer]);
 
   async function share() {
     setNotice("none");
@@ -64,7 +84,7 @@ export function ShareStory({
     try {
       file = await prepare();
     } catch {
-      ready.current = null;
+      drawn.current = null;
       setNotice("failed");
       return;
     }
