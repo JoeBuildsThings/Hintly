@@ -6,7 +6,7 @@ The MVP runs as one Next.js application on Vercel with one Supabase project. Do 
 
 Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 
-1. **Apply pending migrations.** `20261218233000` (access hardening), `20261219010000` (resilient rate limits), `20261219120000` (inbox keyset index) and `20261221090000` (retired usernames) are not yet applied to the hosted project. The application depends on the first two; the third is a performance index. Apply the fourth **before** deploying account deletion: without it, deletions still work but the usernames are never retired, so they become free for anyone to claim (ADR-033). `db push` applies them in order.
+1. **Apply pending migrations.** `docs/DATABASE.md` lists which are applied to the hosted project. `20261222090000` (looser sending limits) is not yet applied; it replaces a function body only, so it can go before or after the application. `db push` applies pending migrations in order.
 
    ```bash
    npx supabase@3.7.0 login
@@ -30,7 +30,7 @@ Project reference: `vnjxgoutdlpiaqdnayfg` (see `docs/DATABASE.md`).
 
    Rolling back the application after step 1 is safe. Rolling back after step 3 needs the wrappers re-created first (the definitions are in `20261219010000`).
 
-2. **Schedule rate-limit counter clean-up. Mandatory before launch, in every hosted environment.** Enable pg_cron (Integrations > Cron), then run `supabase/ops/schedule-rate-limit-cleanup.sql` as `postgres` in the SQL editor, and confirm the job as described in `docs/DATABASE.md` ("Rate-limit counter cleanup"): it must appear in `cron.job` and record a successful run in `cron.job_run_details` within 15 minutes. **Do not launch until this is confirmed.** The privacy page tells users that expired rate-limit counts "are deleted by a periodic cleanup job"; without the job that statement is false, and counters (keyed hashes of IP addresses, networks and email addresses) accumulate indefinitely. Limits themselves stay correct either way. Re-check after any project restore or pg_cron reset, since disabling pg_cron deletes its jobs.
+2. **Schedule rate-limit counter clean-up. Mandatory before launch, in every hosted environment.** (Scheduled on the hosted project on 2026-12-22.) Enable pg_cron (Integrations > Cron), then run `supabase/ops/schedule-rate-limit-cleanup.sql` as `postgres` in the SQL editor, and confirm the job as described in `docs/DATABASE.md` ("Rate-limit counter cleanup"): it must appear in `cron.job` and record a successful run in `cron.job_run_details` within 15 minutes. **Do not launch until this is confirmed.** The privacy page tells users that expired rate-limit counts "are deleted by a periodic cleanup job"; without the job that statement is false, and counters (keyed hashes of IP addresses, networks and email addresses) accumulate indefinitely. Limits themselves stay correct either way. Re-check after any project restore or pg_cron reset, since disabling pg_cron deletes its jobs.
 
 3. **Auth URL configuration** (Dashboard, Authentication, URL Configuration):
    - Site URL: your production origin, for example `https://hintly.example`.

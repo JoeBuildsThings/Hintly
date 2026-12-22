@@ -90,7 +90,7 @@
 - [x] Answer on story: the owner types an answer that is drawn under the card on the story image, on the device only (ADR-034).
 - [x] The message page as a torn note made for screenshots, with the answer on a paper slip, three papers and a full-screen view (ADR-035).
 - [x] The torn note on the send page, inbox, home page and story image; no sealed messages, fewer things on each page, and faster opening (ADR-036).
-- [ ] The same note on the send page, inbox, home page and story image.
+- [x] Sending limits sized for a group chat behind one address (ADR-037). Migration `20261222090000` still to be applied to the hosted project.
 - [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
 - [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
 

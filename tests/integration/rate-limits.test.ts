@@ -81,166 +81,170 @@ afterAll(async () => {
   await db.end();
 });
 
-describe("one sender", () => {
-  it("is held to their own allowance across recipients (5 per minute)", async () => {
-    const targets = await Promise.all(Array.from({ length: 6 }, () => recipient()));
-    const keys = senderKeys();
+/** One sender's (or address's) counter for one recipient, as the database names it. */
+function pairBucket(
+  kind: "c" | "n",
+  keys: { client: string; network: string },
+  target: Recipient,
+  windowSeconds: number,
+): string {
+  const pair = pairKeysFor(keys, target.username);
+  const tag = (kind === "c" ? pair.pair : pair.networkPair).slice(0, 6);
+  return `pair:${kind}:${tag}:${target.id}:${windowSeconds}`;
+}
+
+async function send(target: Recipient, keys = senderKeys()) {
+  return (await submit(target.username, "hello", keys)).data;
+}
+
+describe("people sharing one address", () => {
+  it("lets 30 of them write to the same person at once, then asks the next to wait", async () => {
+    // A link posted in a group chat: everyone on one Wi-Fi or mobile network
+    // reaches the server from the same address.
+    const target = await recipient();
+    const shared = senderKeys();
     const results: (string | null)[] = [];
-    for (const target of targets) {
-      results.push((await submit(target.username, "hello", keys)).data);
-    }
-    expect(results).toEqual(["sent", "sent", "sent", "sent", "sent", "rate_limited"]);
-    expect(await storedCount(targets[5] as Recipient)).toBe(0);
+    for (let i = 0; i < 31; i += 1) results.push(await send(target, shared));
+
+    expect(tally(results)).toEqual({ sent: 30, rate_limited: 1 });
+    expect(results[30]).toBe("rate_limited");
+    expect(await storedCount(target)).toBe(30);
+    // Everyone else is unaffected.
+    expect(await send(target)).toBe("sent");
   });
 
-  it("exhausting their hourly allowance blocks them everywhere but nobody else", async () => {
+  it("does not push the wait further away when someone keeps trying", async () => {
     const target = await recipient();
     const keys = senderKeys();
-    await seed(`send:client:${keys.client}:3600`, 3600, 30);
+    const bucket = pairBucket("c", keys, target, 600);
+    await seed(bucket, 600, 30);
+    for (let i = 0; i < 5; i += 1) expect(await send(target, keys)).toBe("rate_limited");
 
-    expect((await submit(target.username, "over the hour", keys)).data).toBe("rate_limited");
-    expect((await submit(target.username, "someone else")).data).toBe("sent");
-    expect(await storedCount(target)).toBe(1);
+    const [row] = await db<{ hits: number }[]>`
+      select hits from private.rate_limit_counters
+      where bucket = ${bucket} order by window_start desc limit 1
+    `;
+    expect(row?.hits).toBe(30);
   });
 
-  it("can send a recipient at most 3 messages in 10 minutes", async () => {
+  it.each([
+    ["an hour", 3600, 100],
+    ["a day", 86400, 300],
+  ])("limits what one address can send one person in %s", async (_label, windowSeconds, limit) => {
     const target = await recipient();
     const keys = senderKeys();
-    const results: (string | null)[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      results.push((await submit(target.username, `again ${i}`, keys)).data);
-    }
-    expect(results).toEqual(["sent", "sent", "sent", "rate_limited"]);
-    expect(await storedCount(target)).toBe(3);
+    await seed(pairBucket("c", keys, target, windowSeconds), windowSeconds, limit - 1);
+    expect(await send(target, keys)).toBe("sent");
+    expect(await send(target, keys)).toBe("rate_limited");
 
-    // The same sender can still reach a different recipient.
-    const other = await recipient();
-    expect((await submit(other.username, "elsewhere", keys)).data).toBe("sent");
+    // The same address can still reach a different recipient.
+    expect(await send(await recipient(), keys)).toBe("sent");
   });
 
-  it("can send a recipient at most 10 messages a day", async () => {
+  it.each([
+    ["a minute", 60, 30],
+    ["an hour", 3600, 300],
+    ["a day", 86400, 1000],
+  ])("limits what one address can send in total in %s", async (_label, windowSeconds, limit) => {
     const target = await recipient();
     const keys = senderKeys();
-    await seed(
-      `pair:c:${pairKeysFor(keys, target.username).pair.slice(0, 6)}:${target.id}:86400`,
-      86400,
-      10,
-    );
-    expect((await submit(target.username, "eleventh today", keys)).data).toBe("rate_limited");
+    await seed(`send:client:${keys.client}:${windowSeconds}`, windowSeconds, limit - 1);
+    expect(await send(target, keys)).toBe("sent");
+    expect(await send(await recipient(), keys)).toBe("rate_limited");
+    expect(await send(target)).toBe("sent");
   });
 
-  it("counts probes of unknown usernames against their allowance", async () => {
+  it("counts probes of unknown usernames against the allowance", async () => {
     const keys = senderKeys();
-    for (let i = 0; i < 5; i += 1) {
-      expect((await submit(`probe_${i}_nobody`, "x", keys)).data).toBe("not_found");
-    }
-    const target = await recipient();
-    expect((await submit(target.username, "after probing", keys)).data).toBe("rate_limited");
+    await seed(`send:client:${keys.client}:60`, 60, 29);
+    expect((await submit("probe_nobody_here", "x", keys)).data).toBe("not_found");
+    expect(await send(await recipient(), keys)).toBe("rate_limited");
   });
 });
 
 describe("address rotation", () => {
   it("treats every address in one IPv6 /64 as the same sender", async () => {
     const target = await recipient();
-    const addresses = [
-      "2001:db8:1:2::a",
-      "2001:db8:1:2::b",
-      "2001:db8:1:2:ffff::1",
-      "2001:db8:1:2::c",
-    ];
-    const results: (string | null)[] = [];
-    for (const address of addresses) {
+    const addresses = ["2001:db8:1:2::a", "2001:db8:1:2::b", "2001:db8:1:2:ffff::1"];
+    const keysOf = (address: string) => {
       const keys = deriveSenderKeys(
         new Headers({ "x-real-ip": address }),
         `${SECRET}-${target.id}`,
       );
-      results.push(
-        (
-          await submit(target.username, address, {
-            client: keys.clientKey,
-            network: keys.networkKey,
-          })
-        ).data,
-      );
-    }
-    expect(results).toEqual(["sent", "sent", "sent", "rate_limited"]);
-  });
-
-  it("limits a recipient to 10 messages an hour from one network, however many addresses", async () => {
-    const target = await recipient();
-    const network = clientKey();
+      return { client: keys.clientKey, network: keys.networkKey };
+    };
+    await seed(pairBucket("c", keysOf("2001:db8:1:2::f"), target, 600), 600, 28);
     const results: (string | null)[] = [];
-    for (let i = 0; i < 11; i += 1) {
-      results.push(
-        (await submit(target.username, `rotating ${i}`, { client: clientKey(), network })).data,
-      );
-    }
-    expect(results.slice(0, 10).every((r) => r === "sent")).toBe(true);
-    expect(results[10]).toBe("rate_limited");
-
-    // Senders on other networks are unaffected.
-    expect((await submit(target.username, "different network")).data).toBe("sent");
+    for (const address of addresses) results.push(await send(target, keysOf(address)));
+    expect(results).toEqual(["sent", "sent", "rate_limited"]);
   });
 
-  it("limits a network to 120 messages an hour across all recipients", async () => {
-    const target = await recipient();
+  it.each([
+    ["an hour", 3600, 200],
+    ["a day", 86400, 600],
+  ])(
+    "limits what one network can send one person in %s, however many addresses",
+    async (_label, windowSeconds, limit) => {
+      const target = await recipient();
+      const network = clientKey();
+      const rotated = () => ({ client: clientKey(), network });
+      await seed(pairBucket("n", rotated(), target, windowSeconds), windowSeconds, limit - 1);
+      expect(await send(target, rotated())).toBe("sent");
+      expect(await send(target, rotated())).toBe("rate_limited");
+      // Senders on other networks are unaffected.
+      expect(await send(target)).toBe("sent");
+    },
+  );
+
+  it("limits a network to 1000 messages an hour across all recipients", async () => {
     const network = clientKey();
-    await seed(`send:network:${network}:3600`, 3600, 120);
-    expect(
-      (await submit(target.username, "busy network", { client: clientKey(), network })).data,
-    ).toBe("rate_limited");
+    await seed(`send:network:${network}:3600`, 3600, 1000);
+    expect(await send(await recipient(), { client: clientKey(), network })).toBe("rate_limited");
   });
 });
 
 describe("many senders, one recipient", () => {
   it("accepts messages from many independent senders", async () => {
     const target = await recipient();
-    const results = await inParallel(
-      Array.from({ length: 30 }, (_, i) => () => submit(target.username, `fan ${i}`)),
-    );
-    expect(tally(results.map((r) => r.data))).toEqual({ sent: 30 });
+    const results = await inParallel(Array.from({ length: 30 }, () => () => send(target)));
+    expect(tally(results)).toEqual({ sent: 30 });
     expect(await storedCount(target)).toBe(30);
   });
 
-  it("tightens per-sender limits once a recipient is under pressure", async () => {
+  it("tightens each address's share once a recipient gets 300 in an hour", async () => {
     const target = await recipient();
-    const before = senderKeys();
-    expect((await submit(target.username, "before pressure 1", before)).data).toBe("sent");
-    expect((await submit(target.username, "before pressure 2", before)).data).toBe("sent");
+    const busy = senderKeys();
+    await seed(pairBucket("c", busy, target, 3600), 3600, 40);
+    await seed(`recv:${target.id}:3600`, 3600, 299);
+    expect(await send(target, busy)).toBe("sent");
 
-    // 48 more independent senders take the recipient to 50 accepted this hour.
-    const flood = await inParallel(
-      Array.from({ length: 48 }, (_, i) => () => submit(target.username, `crowd ${i}`)),
-    );
-    expect(tally(flood.map((r) => r.data))).toEqual({ sent: 48 });
-
-    // Under pressure a sender gets 1 message an hour to this recipient, so the
-    // earlier sender (2 already) and a new sender's second message are refused.
-    expect((await submit(target.username, "before pressure 3", before)).data).toBe("rate_limited");
+    // That was the 300th, so an address now gets 20 an hour to this person.
+    expect(await send(target, busy)).toBe("rate_limited");
     const fresh = senderKeys();
-    expect((await submit(target.username, "fresh 1", fresh)).data).toBe("sent");
-    expect((await submit(target.username, "fresh 2", fresh)).data).toBe("rate_limited");
+    await seed(pairBucket("c", fresh, target, 3600), 3600, 19);
+    expect(await send(target, fresh)).toBe("sent");
+    expect(await send(target, fresh)).toBe("rate_limited");
 
-    // And a network gets 3 an hour, however many addresses it rotates through.
+    // And a network gets 60, however many addresses it rotates through.
     const network = clientKey();
-    const rotating: (string | null)[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      rotating.push(
-        (await submit(target.username, `net ${i}`, { client: clientKey(), network })).data,
-      );
-    }
-    expect(rotating).toEqual(["sent", "sent", "sent", "rate_limited"]);
+    const rotated = () => ({ client: clientKey(), network });
+    await seed(pairBucket("n", rotated(), target, 3600), 3600, 59);
+    expect(await send(target, rotated())).toBe("sent");
+    expect(await send(target, rotated())).toBe("rate_limited");
+
+    // Someone new still gets through.
+    expect(await send(target)).toBe("sent");
   });
 
-  it("caps a coordinated group at exactly 200 accepted messages an hour, even concurrently", async () => {
+  it("caps an inbox at exactly 1000 accepted messages an hour, even concurrently", async () => {
     const target = await recipient();
+    await seed(`recv:${target.id}:3600`, 3600, 980);
     const results = await inParallel(
-      Array.from({ length: 230 }, (_, i) => () => submit(target.username, `coordinated ${i}`)),
+      Array.from({ length: 50 }, () => () => send(target)),
       25,
     );
-    expect(results.every((r) => r.error === null)).toBe(true);
-    expect(tally(results.map((r) => r.data))).toEqual({ sent: 200, rate_limited: 30 });
-    expect(await storedCount(target)).toBe(200);
+    expect(tally(results)).toEqual({ sent: 20, rate_limited: 30 });
+    expect(await storedCount(target)).toBe(20);
 
     // Rejected attempts did not inflate the recipient counter past the limit.
     const [row] = await db<{ hits: number }[]>`
@@ -248,23 +252,23 @@ describe("many senders, one recipient", () => {
       where bucket = ${`recv:${target.id}:3600`}
       order by window_start desc limit 1
     `;
-    expect(row?.hits).toBe(200);
+    expect(row?.hits).toBe(1000);
 
     // Other recipients are unaffected.
-    const other = await recipient();
-    expect((await submit(other.username, "still works")).data).toBe("sent");
+    expect(await send(await recipient())).toBe("sent");
   });
 });
 
 describe("concurrency", () => {
-  it("lets exactly 3 of 10 simultaneous messages from one sender through to one recipient", async () => {
+  it("lets exactly 3 of 10 simultaneous messages through when an address has 3 left", async () => {
     const target = await recipient();
     const keys = senderKeys();
+    await seed(pairBucket("c", keys, target, 600), 600, 27);
     const results = await inParallel(
-      Array.from({ length: 10 }, (_, i) => () => submit(target.username, `race ${i}`, keys)),
+      Array.from({ length: 10 }, () => () => send(target, keys)),
       10,
     );
-    expect(tally(results.map((r) => r.data))).toEqual({ sent: 3, rate_limited: 7 });
+    expect(tally(results)).toEqual({ sent: 3, rate_limited: 7 });
     expect(await storedCount(target)).toBe(3);
   });
 
@@ -545,11 +549,12 @@ describe("legacy RPC signatures (expand step)", () => {
     expect(await storedCount(target)).toBe(1);
   });
 
-  it("keeps the old app's limits in force through the wrapper", async () => {
+  it("keeps the sending limits in force through the wrapper", async () => {
     const target = await recipient();
     const client = clientKey();
+    await seed(`send:client:${client}:60`, 60, 29);
     const results: (string | null)[] = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       const { data } = await serviceClient().rpc("submit_anonymous_message", {
         p_username: target.username,
         p_body: `old ${i}`,
@@ -557,7 +562,7 @@ describe("legacy RPC signatures (expand step)", () => {
       });
       results.push(data);
     }
-    expect(results).toEqual(["sent", "sent", "sent", "rate_limited"]);
+    expect(results).toEqual(["sent", "rate_limited"]);
   });
 
   it("still answers the previous application's auth checks", async () => {
