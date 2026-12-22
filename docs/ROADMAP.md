@@ -1,6 +1,6 @@
 # Hintly implementation roadmap
 
-**Current phase:** MVP core journey implemented on the review branch (PR #1). Not yet deployed: the hardening migration must be applied to the hosted project and Vercel configured (`docs/DEPLOYMENT.md`).
+**Current phase:** MVP live at https://hintlyanonymous.vercel.app. Abuse reporting and the launch readiness checks in Phase 5 are still open.
 
 **Build gate:** GitHub Actions CI (`.github/workflows/ci.yml`, Ubuntu, Node.js 22) runs lint, typecheck, unit tests, format check and the production build, plus RLS integration and Playwright end-to-end tests against a local Supabase stack. Local 32-bit ARM Termux environments cannot run `next build` (ADR-008, `docs/DEVELOPMENT.md`), so a green CI run is required before merging.
 
