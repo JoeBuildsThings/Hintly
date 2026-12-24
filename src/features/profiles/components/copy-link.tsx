@@ -67,13 +67,13 @@ export function CopyLinkRow({ url, className }: { url: string; className?: strin
   return (
     <>
       <button type="button" onClick={copy} className={className}>
-        <span className="min-w-0 font-mono text-[0.95rem] tracking-[-0.04em] [overflow-wrap:anywhere]">
+        <span className="min-w-0 font-mono text-[0.875rem] tracking-[-0.04em] [overflow-wrap:anywhere]">
           {display.slice(0, split)}
           <wbr />
           {display.slice(split)}
         </span>
         <span className="shrink-0 text-right font-bold">
-          <Swap show={status} labels={{ idle: "Copy", copied: "Copied", failed: "Not copied" }} />
+          <Swap show={status} labels={{ idle: "Copy", copied: "Copied", failed: "Failed" }} />
         </span>
       </button>
       <CopyStatus status={status} />
