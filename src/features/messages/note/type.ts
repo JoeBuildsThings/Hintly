@@ -2,17 +2,17 @@
  * Type for a note: the largest size at which the message fills the paper.
  * Estimated from average letter widths rather than measured, so it runs on
  * the server and the text never changes size after the page appears. Sizes
- * are in cqi (hundredths of the note's width), so a note looks the same at
- * any width.
+ * are in cqi (hundredths of the text column's width), so a note looks the
+ * same at any width.
  */
 
-export const NOTE_TEXT_MAX = 25;
+export const NOTE_TEXT_MAX = 21;
 export const NOTE_TEXT_MIN = 4.8;
 
-/** Width of the text column, once the note's padding is taken off. */
-const TEXT_WIDTH = 86;
+/** The text column (see .note-body in globals.css). */
+const TEXT_WIDTH = 100;
 /** Height the message may fill before the note grows taller than it is meant to. */
-const TEXT_HEIGHT = 66;
+const TEXT_HEIGHT = 72;
 /** Words longer than this (a pasted link) break rather than shrink the note. */
 const LONGEST_WORD = 14;
 const STEP = 0.4;

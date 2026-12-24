@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, noteType } from "@/features/messages/note/type";
 
-const TEXT_WIDTH = 86;
+const TEXT_WIDTH = 100;
 
 describe("noteType", () => {
   it("lets a few words fill the note", () => {

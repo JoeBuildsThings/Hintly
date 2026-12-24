@@ -1,39 +1,8 @@
-import { lineHeightFor, noteType } from "../note/type";
-
 /*
- * The story draws the note from the message page, 900px wide on 1080. One
- * cqi of the note on screen is STORY_UNIT here, so the two keep one layout.
+ * Setting text in a box: wrapping, evening out the lines, and finding the
+ * largest size that fits. Pure: the caller measures, so it can be tested
+ * without a canvas.
  */
-export const STORY_UNIT = 9;
-/** Width of the text column, inside 7 units of padding each side. */
-export const STORY_TEXT_WIDTH = 86 * STORY_UNIT;
-/** Height the message may fill on the 1920px story. */
-export const STORY_TEXT_HEIGHT = 1000;
-/** Smallest text that still reads in a story. */
-const SMALLEST = 40;
-
-/** Vertical parts of the note, matching .note in globals.css. */
-export const NOTE_LAYOUT = {
-  padTop: 58,
-  row: 77,
-  rowGap: 7,
-  textTop: 63,
-  textBottom: 81,
-  mark: 50,
-  padBottom: 87,
-  minHeight: 118 * STORY_UNIT,
-} as const;
-
-/** Height of the whole note around a message this tall. */
-export function noteHeight(textHeight: number): number {
-  const { padTop, row, rowGap, textTop, textBottom, mark, padBottom, minHeight } = NOTE_LAYOUT;
-  const parts = padTop + row * 2 + rowGap + textTop + textHeight + textBottom + mark + padBottom;
-  return Math.max(minHeight, Math.ceil(parts));
-}
-
-export function storyLineHeight(size: number): number {
-  return lineHeightFor(size / STORY_UNIT);
-}
 
 export type Measure = (text: string) => number;
 
@@ -67,9 +36,14 @@ function breakWord(word: string, maxWidth: number, measure: Measure): string[] {
   return pieces;
 }
 
-/** Wraps text to lines no wider than maxWidth, keeping its own line breaks. */
-export function wrapText(text: string, maxWidth: number, measure: Measure): string[] {
+/** Lines no wider than maxWidth, and whether a word had to be broken. */
+function wrap(
+  text: string,
+  maxWidth: number,
+  measure: Measure,
+): { lines: string[]; broke: boolean } {
   const lines: string[] = [];
+  let broke = false;
   for (const paragraph of text.split("\n")) {
     let line = "";
     for (const word of paragraph.split(/ +/)) {
@@ -82,6 +56,7 @@ export function wrapText(text: string, maxWidth: number, measure: Measure): stri
       if (measure(word) <= maxWidth) {
         line = word;
       } else {
+        broke = true;
         const pieces = breakWord(word, maxWidth, measure);
         line = pieces.pop() ?? "";
         lines.push(...pieces);
@@ -89,7 +64,38 @@ export function wrapText(text: string, maxWidth: number, measure: Measure): stri
     }
     lines.push(line);
   }
-  return lines;
+  return { lines, broke };
+}
+
+/** Wraps text to lines no wider than maxWidth, keeping its own line breaks. */
+export function wrapText(text: string, maxWidth: number, measure: Measure): string[] {
+  return wrap(text, maxWidth, measure).lines;
+}
+
+/**
+ * The same number of lines, evened out, so a card never strands one short
+ * word. A short last line reads naturally, so it counts for less.
+ */
+export function balanceText(text: string, maxWidth: number, measure: Measure): string[] {
+  const full = wrap(text, maxWidth, measure);
+  if (full.lines.length < 2 || full.broke) return full.lines;
+  let best = full.lines;
+  let bestScore = Infinity;
+  for (let share = 1; share >= 0.55; share -= 0.04) {
+    const { lines, broke } = wrap(text, maxWidth * share, measure);
+    if (broke || lines.length > full.lines.length) break;
+    const widths = lines.map(measure);
+    const widest = Math.max(...widths);
+    const score = widths.reduce(
+      (sum, width, index) => sum + (widest - width) ** 2 * (index === widths.length - 1 ? 0.15 : 1),
+      0,
+    );
+    if (score < bestScore) {
+      best = lines;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /** Ends a line with an ellipsis, trimming characters until it fits. */
@@ -101,60 +107,76 @@ function withEllipsis(line: string, maxWidth: number, measure: Measure): string 
   return `${kept.join("")}…`;
 }
 
+export type Fitted = {
+  size: number;
+  /** Distance between baselines, in px. */
+  leading: number;
+  lines: string[];
+  height: number;
+};
+
 export type FitOptions = {
   /** Font sizes to try, largest first. */
   sizes: number[];
   maxWidth: number;
   maxHeight: number;
-  /** Line height as a multiple of the size, which it may depend on. */
-  lineHeight: number | ((size: number) => number);
 };
 
+/** Tight when large, airy when small. */
+export function leadingFor(size: number): number {
+  if (size >= 90) return 1.06;
+  return size >= 56 ? 1.14 : 1.28;
+}
+
+/** A size may drop this far to avoid a stranded word, and no further. */
+const LOWEST_FOR_LOOKS = 0.72;
+/** A line shorter than this share of the box, mid text, looks like a mistake. */
+const SHORT_LINE = 0.55;
+
 /**
- * Picks the largest size at which the text fits the box, and its lines. If it
- * does not fit even at the smallest size, the last line ends with "…".
+ * The largest size at which the text fits the box, a little smaller where
+ * that avoids one short word alone on a line, with its lines evened out. If
+ * it does not fit even at the smallest size, the last line ends with "…".
  */
 export function fitText(
   text: string,
   measureAt: (size: number) => Measure,
-  { sizes, maxWidth, maxHeight, lineHeight }: FitOptions,
-): { size: number; lines: string[] } {
+  { sizes, maxWidth, maxHeight }: FitOptions,
+): Fitted {
   const smallest = sizes.at(-1) ?? 1;
+  let chosen: number | null = null;
   for (const size of sizes) {
+    if (chosen !== null && size < chosen * LOWEST_FOR_LOOKS) break;
     const measure = measureAt(size);
-    const leading = typeof lineHeight === "number" ? lineHeight : lineHeight(size);
-    const maxLines = Math.max(1, Math.floor(maxHeight / (size * leading)));
-    const lines = wrapText(text, maxWidth, measure);
-    if (lines.length <= maxLines) return { size, lines };
-    if (size === smallest) {
-      const kept = lines.slice(0, maxLines);
-      kept[maxLines - 1] = withEllipsis(kept[maxLines - 1] ?? "", maxWidth, measure);
-      return { size, lines: kept };
+    const maxLines = Math.floor(maxHeight / (size * leadingFor(size)));
+    // One measurement rules out most sizes for a long message.
+    if (measure(text) * 0.9 > maxWidth * maxLines) continue;
+    const { lines, broke } = wrap(text, maxWidth, measure);
+    if (broke || lines.length > maxLines) continue;
+    chosen ??= size;
+    const strands = lines.slice(0, -1).some((line) => measure(line) < maxWidth * SHORT_LINE);
+    if (!strands) {
+      chosen = size;
+      break;
     }
   }
-  return { size: smallest, lines: [] };
+
+  const size = chosen ?? smallest;
+  const measure = measureAt(size);
+  const leading = size * leadingFor(size);
+  let lines = balanceText(text, maxWidth, measure);
+  const maxLines = Math.max(1, Math.floor(maxHeight / leading));
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = withEllipsis(lines[maxLines - 1] ?? "", maxWidth, measure);
+  }
+  return { size, leading, lines, height: lines.length * leading };
 }
 
-/**
- * The message's size and lines on the story: the size the note has on screen,
- * or the next one down (to 40) that really fits once measured. If it does not
- * fit even at 40, the last line ends with "…". With an answer over the note's
- * edge, the message gets less height (maxHeight).
- */
-export function fitStory(
-  text: string,
-  measureAt: (size: number) => Measure,
-  options: { maxHeight?: number } = {},
-): { size: number; lines: string[] } {
-  const sizes: number[] = [];
-  // Not rounded: half a pixel is enough to push a word onto the next line.
-  for (let size = noteType(text).size * STORY_UNIT; size > SMALLEST; size -= 4) {
-    sizes.push(size);
-  }
-  return fitText(text, measureAt, {
-    sizes: [...sizes, SMALLEST],
-    maxWidth: STORY_TEXT_WIDTH,
-    maxHeight: options.maxHeight ?? STORY_TEXT_HEIGHT,
-    lineHeight: storyLineHeight,
-  });
+/** Sizes from the largest down to the smallest that still reads in a story. */
+export function sizesFrom(largest: number, smallest = 38, step = 4): number[] {
+  return Array.from(
+    { length: Math.floor((largest - smallest) / step) + 1 },
+    (_, index) => largest - index * step,
+  );
 }

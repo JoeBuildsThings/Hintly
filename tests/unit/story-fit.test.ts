@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  STORY_TEXT_HEIGHT,
-  STORY_TEXT_WIDTH,
-  fitStory,
-  noteHeight,
-  storyLineHeight,
+  balanceText,
+  fitText,
+  leadingFor,
+  sizesFrom,
   wrapText,
 } from "@/features/messages/story/fit";
-import { noteType } from "@/features/messages/note/type";
 
 /** Fake measurer: every character is half the font size wide. */
 const measureAt = (size: number) => (text: string) => Array.from(text).length * size * 0.5;
@@ -36,29 +34,62 @@ describe("wrapText", () => {
   });
 });
 
-describe("fitStory", () => {
-  it("draws a short message as large as the note on screen does", () => {
-    const { size, lines } = fitStory("Hello", measureAt);
-    expect(size).toBe(Math.round(noteType("Hello").size * 9));
-    expect(lines).toEqual(["Hello"]);
+describe("balanceText", () => {
+  it("evens out lines without adding one or losing a word", () => {
+    const text = "aaaa aaaa aaaa aaaa aa";
+    const measure = measureAt(10);
+    const plain = wrapText(text, 100, measure);
+    const even = balanceText(text, 100, measure);
+    expect(plain).toEqual(["aaaa aaaa aaaa aaaa", "aa"]);
+    expect(even).toHaveLength(plain.length);
+    expect(even).not.toEqual(plain);
+    expect(even.join(" ")).toBe(text);
   });
 
-  it("shrinks and ends with an ellipsis when even the smallest size overflows", () => {
-    const { size, lines } = fitStory("a".repeat(2000), measureAt);
-    expect(size).toBe(40);
-    expect(lines.at(-1)?.endsWith("…")).toBe(true);
-    expect(lines.length).toBe(Math.floor(STORY_TEXT_HEIGHT / (40 * storyLineHeight(40))));
-    expect(lines.every((line) => measureAt(40)(line) <= STORY_TEXT_WIDTH)).toBe(true);
+  it("leaves one line, and a broken word, alone", () => {
+    expect(balanceText("one line", 1000, measureAt(10))).toEqual(["one line"]);
+    const long = "a".repeat(30);
+    expect(balanceText(long, 50, measureAt(10))).toEqual(wrapText(long, 50, measureAt(10)));
   });
 });
 
-describe("noteHeight", () => {
-  it("keeps the note's shape for a few words and grows for many", () => {
-    expect(noteHeight(100)).toBe(noteHeight(200));
-    expect(noteHeight(STORY_TEXT_HEIGHT)).toBeGreaterThan(noteHeight(200));
+describe("fitText", () => {
+  const box = { sizes: sizesFrom(130), maxWidth: 750, maxHeight: 800 };
+
+  it("sets a few words at the largest size", () => {
+    const { size, lines } = fitText("Hello", measureAt, box);
+    expect(size).toBe(130);
+    expect(lines).toEqual(["Hello"]);
   });
 
-  it("leaves room above and below for a story's own controls", () => {
-    expect(noteHeight(STORY_TEXT_HEIGHT)).toBeLessThanOrEqual(1920 - 2 * 200);
+  it("goes smaller for more words, and always stays inside the box", () => {
+    let previous = Infinity;
+    for (const count of [2, 10, 30, 80]) {
+      const { size, lines, height } = fitText("word ".repeat(count).trim(), measureAt, box);
+      expect(size).toBeLessThanOrEqual(previous);
+      expect(height).toBeLessThanOrEqual(box.maxHeight);
+      expect(lines.every((line) => measureAt(size)(line) <= box.maxWidth)).toBe(true);
+      expect(lines.join(" ")).toBe("word ".repeat(count).trim());
+      previous = size;
+    }
+  });
+
+  it("drops a size rather than strand a short word mid text", () => {
+    // At 130 "I" would sit alone above a word that needs the whole line.
+    const { size, lines } = fitText("I absolutely agree", measureAt, box);
+    expect(size).toBeLessThan(130);
+    const widths = lines.slice(0, -1).map(measureAt(size));
+    expect(widths.every((width) => width >= box.maxWidth * 0.5)).toBe(true);
+  });
+
+  it("ends with an ellipsis when even the smallest size overflows", () => {
+    for (const text of ["a".repeat(2000), "word ".repeat(400).trim()]) {
+      const { size, lines, height } = fitText(text, measureAt, box);
+      expect(size).toBe(box.sizes.at(-1));
+      expect(lines.at(-1)?.endsWith("…")).toBe(true);
+      expect(height).toBeLessThanOrEqual(box.maxHeight);
+      expect(lines.length).toBe(Math.floor(box.maxHeight / (size * leadingFor(size))));
+      expect(lines.every((line) => measureAt(size)(line) <= box.maxWidth)).toBe(true);
+    }
   });
 });
