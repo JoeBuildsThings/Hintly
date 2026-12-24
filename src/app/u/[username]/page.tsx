@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
+import { PageShell, PublicHeader } from "@/components/site-header";
+import { ButtonLink, PageTitle, largeButton } from "@/components/ui";
 import { ComposeForm } from "@/features/messages/components/compose-form";
-import { Sheet } from "@/features/messages/components/note";
+import { Monogram } from "@/features/profiles/components/monogram";
 import { getPublicProfile } from "@/features/profiles/queries";
 import { usernameSchema } from "@/features/profiles/schemas";
 
@@ -31,23 +32,31 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[usern
     notFound();
   }
 
+  const { username, displayName, acceptingMessages } = profile;
   return (
     <>
-      <PublicHeader quietCta />
-      <PageShell>
-        <div className="note-frame">
-          {profile.acceptingMessages ? (
-            <ComposeForm username={profile.username} displayName={profile.displayName} />
-          ) : (
-            <Sheet seed={profile.username} paper="white" className="settle">
-              <h1 className="note-line">@{profile.username}</h1>
-              <p className="note-text text-[12.5cqi] leading-[1.04]">This inbox is paused.</p>
-              <p className="note-line">They aren&rsquo;t taking messages right now.</p>
-            </Sheet>
-          )}
+      <PublicHeader />
+      <PageShell fill={acceptingMessages}>
+        <div className="mb-5 flex items-center gap-3">
+          <Monogram displayName={displayName} username={username} className="size-11 text-xl" />
+          <p className="min-w-0 leading-snug">
+            {displayName ? <b className="block truncate">{displayName}</b> : null}
+            <span className="block truncate font-mono text-[0.875rem] tracking-[-0.03em] text-muted">
+              @{username}
+            </span>
+          </p>
         </div>
+        {acceptingMessages ? (
+          <ComposeForm username={username} />
+        ) : (
+          <>
+            <PageTitle>This inbox is paused.</PageTitle>
+            <ButtonLink href="/signup" variant="quiet" className={`${largeButton} mt-8`}>
+              Create your own link
+            </ButtonLink>
+          </>
+        )}
       </PageShell>
-      <SiteFooter />
     </>
   );
 }

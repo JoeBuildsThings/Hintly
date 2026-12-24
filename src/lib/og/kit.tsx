@@ -10,26 +10,26 @@ import { loadOgFonts } from "./fonts";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_ALT = "Hintly: anonymous messages from one link you share";
 
-/** Light theme colours (see globals.css). */
+/** Dark theme colours, as the app opens (see globals.css). */
 export const OG_COLORS = {
-  paper: "#f7f6f2",
-  ink: "#1b1915",
-  muted: "#5e584e",
-  mark: "#f1b241",
-  onMark: "#1d1406",
+  paper: "#0c0c0e",
+  ink: "#f5f5f7",
+  muted: "#a3a3ad",
+  note: "#f3eada",
+  noteInk: "#1a1510",
 } as const;
 
 let markSource: Promise<string> | undefined;
 
-/** The H symbol in ink with its amber stroke, as a data URL. */
+/** The H symbol in ivory with its amber stroke, as a data URL. */
 function markDataUrl(): Promise<string> {
-  markSource ??= readFile(join(process.cwd(), "public/brand/hintly-symbol-light.svg")).then(
+  markSource ??= readFile(join(process.cwd(), "public/brand/hintly-symbol.svg")).then(
     (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
   );
   return markSource;
 }
 
-/** Paper background, amber left edge, and the Hintly mark at the foot. */
+/** The dark page, and the Hintly mark at the foot. */
 async function OgFrame({ children }: { children: ReactNode }) {
   const mark = await markDataUrl();
   return (
@@ -41,8 +41,7 @@ async function OgFrame({ children }: { children: ReactNode }) {
         flexDirection: "column",
         background: OG_COLORS.paper,
         color: OG_COLORS.ink,
-        borderLeft: `16px solid ${OG_COLORS.mark}`,
-        padding: "64px 80px 56px 72px",
+        padding: "64px 80px 56px",
         fontFamily: "Bricolage Grotesque",
       }}
     >

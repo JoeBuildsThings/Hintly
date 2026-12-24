@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Lede, PageTitle, TextLink } from "@/components/ui";
+import { Lede, NextLink, PageTitle } from "@/components/ui";
 import { requireUser } from "@/features/auth/session";
 import { OnboardingForm } from "@/features/profiles/components/onboarding-form";
 import { getOwnProfile } from "@/features/profiles/queries";
@@ -19,16 +19,14 @@ export default async function OnboardingPage() {
 
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          <PageTitle>Choose your username</PageTitle>
-          <Lede>This becomes your link. You can&rsquo;t change it later.</Lede>
-          <OnboardingForm linkPrefix={`${host}/u/`} />
-          <p className="mt-10 text-[0.95rem] text-muted">
-            Changed your mind? <TextLink href="/settings">Delete your account</TextLink>.
-          </p>
-        </div>
+        <PageTitle>Choose your username</PageTitle>
+        <Lede>This becomes your link. You can&rsquo;t change it later.</Lede>
+        <OnboardingForm linkPrefix={`${host}/u/`} />
+        <NextLink href="/settings" className="mt-4">
+          Delete your account
+        </NextLink>
       </PageShell>
     </>
   );

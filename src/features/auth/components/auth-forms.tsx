@@ -1,21 +1,24 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 
 import { Checkbox, Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { Notice, cx, mutedLinkStyles } from "@/components/ui";
+import { Notice, largeButton } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 import { requestPasswordReset, signIn, signUp, updatePassword } from "../actions";
 import { PASSWORD_MIN_LENGTH } from "../schemas";
 
+/*
+ * Every field keeps a line for its error, and the last one's also shows a
+ * problem with the whole form, so submitting never moves the page.
+ */
+
 export function SignUpForm() {
   const [state, action] = useActionState(signUp, initialFormState);
   return (
-    <form action={action} noValidate className="mt-8 space-y-5">
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="mt-7">
       <Field
         name="email"
         label="Email"
@@ -39,9 +42,11 @@ export function SignUpForm() {
         name="adult"
         label={"I\u2019m 18 or older"}
         required
+        last
         error={state.fieldErrors?.adult}
+        formError={state.message}
       />
-      <SubmitButton pendingLabel="Creating account..." className="w-full sm:w-auto">
+      <SubmitButton pendingLabel="Creating account" className={largeButton}>
         Create account
       </SubmitButton>
     </form>
@@ -51,8 +56,7 @@ export function SignUpForm() {
 export function SignInForm({ next }: { next?: string }) {
   const [state, action] = useActionState(signIn, initialFormState);
   return (
-    <form action={action} noValidate className="mt-8 space-y-5">
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="mt-7">
       <input type="hidden" name="next" value={next ?? ""} />
       <Field
         name="email"
@@ -69,16 +73,13 @@ export function SignInForm({ next }: { next?: string }) {
         type="password"
         autoComplete="current-password"
         required
+        last
         error={state.fieldErrors?.password}
+        formError={state.message}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-        <SubmitButton pendingLabel="Signing in..." className="w-full sm:w-auto">
-          Sign in
-        </SubmitButton>
-        <Link href="/forgot-password" className={cx("text-[0.95rem]", mutedLinkStyles)}>
-          Forgot your password?
-        </Link>
-      </div>
+      <SubmitButton pendingLabel="Signing in" className={largeButton}>
+        Sign in
+      </SubmitButton>
     </form>
   );
 }
@@ -86,25 +87,22 @@ export function SignInForm({ next }: { next?: string }) {
 export function ForgotPasswordForm() {
   const [state, action] = useActionState(requestPasswordReset, initialFormState);
   if (state.status === "success") {
-    return (
-      <div className="mt-8">
-        <Notice tone="success">{state.message}</Notice>
-      </div>
-    );
+    return <Notice className="mt-7">{state.message}</Notice>;
   }
   return (
-    <form action={action} noValidate className="mt-8 space-y-5">
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="mt-7">
       <Field
         name="email"
         label="Email"
         type="email"
         autoComplete="email"
         required
+        last
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
+        formError={state.message}
       />
-      <SubmitButton pendingLabel="Sending..." className="w-full sm:w-auto">
+      <SubmitButton pendingLabel="Sending" className={largeButton}>
         Send reset link
       </SubmitButton>
     </form>
@@ -114,8 +112,7 @@ export function ForgotPasswordForm() {
 export function ResetPasswordForm() {
   const [state, action] = useActionState(updatePassword, initialFormState);
   return (
-    <form action={action} noValidate className="mt-8 space-y-5">
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="mt-7">
       <Field
         name="password"
         label="New password"
@@ -132,9 +129,11 @@ export function ResetPasswordForm() {
         type="password"
         autoComplete="new-password"
         required
+        last
         error={state.fieldErrors?.confirmPassword}
+        formError={state.message}
       />
-      <SubmitButton pendingLabel="Saving..." className="w-full sm:w-auto">
+      <SubmitButton pendingLabel="Saving" className={largeButton}>
         Save new password
       </SubmitButton>
     </form>

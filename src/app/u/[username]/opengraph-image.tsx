@@ -54,8 +54,8 @@ export default async function ProfilePreview({
             width: 84,
             height: 84,
             borderRadius: 84,
-            background: OG_COLORS.mark,
-            color: OG_COLORS.onMark,
+            background: OG_COLORS.note,
+            color: OG_COLORS.noteInk,
             fontSize: 44,
             fontWeight: 700,
           }}

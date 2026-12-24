@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { PageTitle, TextLink } from "@/components/ui";
+import { NextLink, PageTitle } from "@/components/ui";
 import { SignUpForm } from "@/features/auth/components/auth-forms";
 
 export const metadata: Metadata = {
@@ -14,15 +14,13 @@ export const metadata: Metadata = {
 export default function SignUpPage() {
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          <PageTitle>Create your link</PageTitle>
-          <SignUpForm />
-          <p className="mt-8 text-[0.95rem] text-muted">
-            Already have an account? <TextLink href="/login">Sign in</TextLink>
-          </p>
-        </div>
+        <PageTitle>Create your link</PageTitle>
+        <SignUpForm />
+        <NextLink href="/login" className="mt-4">
+          Sign in instead
+        </NextLink>
       </PageShell>
     </>
   );

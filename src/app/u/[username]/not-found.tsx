@@ -1,6 +1,6 @@
 import { NotFoundView } from "@/components/not-found-view";
-import { PublicHeader, SiteFooter } from "@/components/site-header";
-import { ButtonLink, TextLink } from "@/components/ui";
+import { PublicHeader } from "@/components/site-header";
+import { ButtonLink, largeButton } from "@/components/ui";
 
 /*
  * Shown for a malformed, reserved or unknown username alike, so the page
@@ -9,19 +9,17 @@ import { ButtonLink, TextLink } from "@/components/ui";
 export default function ProfileNotFound() {
   return (
     <>
-      <PublicHeader quietCta />
+      <PublicHeader />
       <NotFoundView
-        title="This link doesn&rsquo;t lead to anyone"
-        actions={
-          <>
-            <ButtonLink href="/signup">Create your own link</ButtonLink>
-            <TextLink href="/">Go to the home page</TextLink>
-          </>
+        title={"This link doesn\u2019t lead to anyone"}
+        action={
+          <ButtonLink href="/signup" className={largeButton}>
+            Create your own link
+          </ButtonLink>
         }
       >
-        Check the spelling, or ask them for their link again.
+        Check the spelling, or ask them to send it again.
       </NotFoundView>
-      <SiteFooter />
     </>
   );
 }

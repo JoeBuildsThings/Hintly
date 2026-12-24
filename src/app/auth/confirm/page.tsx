@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
-import { ButtonLink, Lede, PageTitle } from "@/components/ui";
+import { ButtonLink, Lede, PageTitle, largeButton } from "@/components/ui";
 import { confirmEmailLink } from "@/features/auth/actions";
 
 export const metadata: Metadata = {
@@ -35,38 +35,29 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
 
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          {valid ? (
-            <>
-              <PageTitle>{recovery ? "Reset your password" : "Confirm your email"}</PageTitle>
-              <Lede>
-                {recovery
-                  ? "Continue to choose a new password."
-                  : "Confirm this address to finish signing up."}
-              </Lede>
-              <form action={confirmEmailLink} className="mt-8">
-                <input type="hidden" name="token_hash" value={tokenHash} />
-                <input type="hidden" name="type" value={type} />
-                <SubmitButton pendingLabel="Checking link...">
-                  {recovery ? "Continue" : "Confirm email"}
-                </SubmitButton>
-              </form>
-              <p className="mt-6 text-[0.95rem] text-muted">
-                Didn&rsquo;t ask for this? Close this page.
-              </p>
-            </>
-          ) : (
-            <>
-              <PageTitle>This link isn&rsquo;t valid</PageTitle>
-              <Lede>It may be incomplete. Request a new link, or sign in.</Lede>
-              <div className="mt-8">
-                <ButtonLink href="/login">Sign in</ButtonLink>
-              </div>
-            </>
-          )}
-        </div>
+        {valid ? (
+          <>
+            <PageTitle>{recovery ? "Reset your password" : "Confirm your email"}</PageTitle>
+            <Lede>Didn&rsquo;t ask for this? Close this page.</Lede>
+            <form action={confirmEmailLink} className="mt-8">
+              <input type="hidden" name="token_hash" value={tokenHash} />
+              <input type="hidden" name="type" value={type} />
+              <SubmitButton pendingLabel="Checking link" className={largeButton}>
+                {recovery ? "Continue" : "Confirm email"}
+              </SubmitButton>
+            </form>
+          </>
+        ) : (
+          <>
+            <PageTitle>This link isn&rsquo;t valid</PageTitle>
+            <Lede>Open the whole link from the email, or request a new one.</Lede>
+            <ButtonLink href="/login" className={`${largeButton} mt-8`}>
+              Sign in
+            </ButtonLink>
+          </>
+        )}
       </PageShell>
     </>
   );

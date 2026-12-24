@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Notice, PageTitle, TextLink } from "@/components/ui";
+import { NextLink, Notice, PageTitle } from "@/components/ui";
 import { SignInForm } from "@/features/auth/components/auth-forms";
 import { safeNextPath } from "@/lib/security/safe-redirect";
 
@@ -18,35 +18,28 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const confirmed = params.confirmed === "1";
   const passwordReset = params.reset === "1";
 
+  const notice = linkFailed
+    ? "That link has expired or isn\u2019t valid. Sign in, or request a new one."
+    : confirmed
+      ? "Email confirmed. Sign in to continue."
+      : passwordReset
+        ? "Password changed and every device signed out. Sign in with the new one."
+        : null;
+
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          <PageTitle>Sign in to your inbox</PageTitle>
-          {linkFailed ? (
-            <div className="mt-6">
-              <Notice tone="error">
-                That link has expired or isn&rsquo;t valid. Sign in, or request a new one.
-              </Notice>
-            </div>
-          ) : null}
-          {confirmed ? (
-            <div className="mt-6">
-              <Notice tone="success">Email confirmed. Sign in to continue.</Notice>
-            </div>
-          ) : null}
-          {passwordReset ? (
-            <div className="mt-6">
-              <Notice tone="success">
-                Password changed and every device signed out. Sign in with the new one.
-              </Notice>
-            </div>
-          ) : null}
-          <SignInForm next={next} />
-          <p className="mt-8 text-[0.95rem] text-muted">
-            New to Hintly? <TextLink href="/signup">Create your link</TextLink>
-          </p>
+        <PageTitle>Sign in</PageTitle>
+        {notice ? <Notice className="mt-5">{notice}</Notice> : null}
+        <SignInForm next={next} />
+        <div className="mt-4 flex justify-between">
+          <NextLink href="/forgot-password" className="mx-0 -ml-2">
+            Forgot your password?
+          </NextLink>
+          <NextLink href="/signup" className="mx-0 -mr-2">
+            Create your link
+          </NextLink>
         </div>
       </PageShell>
     </>

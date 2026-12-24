@@ -21,16 +21,14 @@ export default async function ResetPasswordPage() {
   }
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          <PageTitle>Choose a new password</PageTitle>
-          <Lede>
-            For the account <strong className="text-ink">{maskEmail(grant.email)}</strong>. Not
-            yours? Close this page.
-          </Lede>
-          <ResetPasswordForm />
-        </div>
+        <PageTitle>Choose a new password</PageTitle>
+        <Lede>
+          For <strong className="text-ink">{maskEmail(grant.email)}</strong>. Not yours? Close this
+          page.
+        </Lede>
+        <ResetPasswordForm />
       </PageShell>
     </>
   );

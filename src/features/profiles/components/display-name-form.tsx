@@ -4,7 +4,6 @@ import { useActionState } from "react";
 
 import { Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { Notice } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 import { updateDisplayName } from "../actions";
@@ -13,24 +12,22 @@ import { DISPLAY_NAME_MAX_LENGTH } from "../schemas";
 export function DisplayNameForm({ current }: { current: string | null }) {
   const [state, action] = useActionState(updateDisplayName, initialFormState);
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form action={action} noValidate>
       <Field
         name="displayName"
         label="Display name"
+        autoComplete="nickname"
         maxLength={DISPLAY_NAME_MAX_LENGTH}
         defaultValue={state.values?.displayName ?? current ?? ""}
-        hint="Optional. Shown on your public page"
+        hint={<span role="status">{state.status === "success" ? "Saved" : null}</span>}
         error={state.fieldErrors?.displayName}
+        formError={state.message && state.status === "error" ? state.message : undefined}
+        trailing={
+          <SubmitButton variant="quiet" pendingLabel="Saving" className="shrink-0">
+            Save
+          </SubmitButton>
+        }
       />
-      <div className="flex items-center gap-4">
-        <SubmitButton variant="quiet" pendingLabel="Saving...">
-          Save name
-        </SubmitButton>
-        {state.status === "success" ? <Notice tone="success">{state.message}</Notice> : null}
-        {state.status === "error" && state.message ? (
-          <Notice tone="error">{state.message}</Notice>
-        ) : null}
-      </div>
     </form>
   );
 }
