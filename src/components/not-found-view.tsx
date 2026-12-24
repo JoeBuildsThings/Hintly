@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 
-import { Logo } from "./brand/logo";
 import { PageShell } from "./site-header";
 import { Lede, PageTitle } from "./ui";
 
 /*
  * The body of every not-found screen. Each not-found.tsx supplies its own
- * header (public or signed-in), wording and a way back to a real page, so
- * the copy says what is missing without naming routes or internals.
+ * header (public or signed-in), wording and one way on, so the copy says what
+ * is missing without naming routes or internals.
  *
  * Rendered only through notFound() or an unmatched URL, never from a loading
  * state, so the response keeps its HTTP 404 status.
@@ -15,22 +14,19 @@ import { Lede, PageTitle } from "./ui";
 export function NotFoundView({
   title,
   children,
-  actions,
+  action,
 }: {
   title: string;
-  /** One or two sentences: what may have happened and what to do. */
-  children: ReactNode;
-  /** Links back to a valid destination. */
-  actions: ReactNode;
+  /** What the visitor can do about it, if anything. */
+  children?: ReactNode;
+  /** One link to a page that exists. */
+  action: ReactNode;
 }) {
   return (
     <PageShell>
-      <div className="settle pt-6 sm:pt-12">
-        <Logo variant="symbol" tone="mono" className="h-12 w-auto text-line sm:h-14" />
-        <PageTitle className="mt-8 max-w-[18ch]">{title}</PageTitle>
-        <Lede>{children}</Lede>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">{actions}</div>
-      </div>
+      <PageTitle>{title}</PageTitle>
+      {children ? <Lede>{children}</Lede> : null}
+      <div className="mt-8">{action}</div>
     </PageShell>
   );
 }

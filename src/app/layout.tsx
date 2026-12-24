@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, siteUrl } from "@/lib/site";
 
@@ -11,11 +11,18 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
-const atkinson = Atkinson_Hyperlegible({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-atkinson",
+  variable: "--font-jakarta",
   display: "swap",
+});
+
+// Handles, links and times only, so it can arrive after the page.
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -34,20 +41,23 @@ export const metadata: Metadata = {
   appleWebApp: { title: SITE_NAME, statusBarStyle: "default" },
 };
 
-// Light is the default theme; keep in step with --color-paper in globals.css.
-// /theme-init.js and ThemeToggle switch the colour for dark mode.
+// Dark is the default theme; keep in step with --color-paper in globals.css.
+// /theme-init.js and ThemeToggle switch the colour for light mode.
 export const viewport: Viewport = {
-  themeColor: "#f7f6f2",
-  colorScheme: "light dark",
+  themeColor: "#0c0c0e",
+  colorScheme: "dark light",
+  // Shrinks the page above an open keyboard, so the main button stays in view.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // data-theme is set by /theme-init.js before React hydrates, so the
-    // attribute is expected to differ from the server render.
+    // /theme-init.js may switch data-theme to "light" before React hydrates,
+    // so the attribute is expected to differ from the server render.
     <html
       lang="en"
-      className={`${bricolage.variable} ${atkinson.variable}`}
+      data-theme="dark"
+      className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -56,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/theme-init.js" />
       </head>
-      <body className="min-h-dvh antialiased">
+      <body className="flex min-h-dvh flex-col antialiased">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-mark focus:px-4 focus:py-2 focus:font-bold focus:text-on-mark"

@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 /*
- * Hintly design tokens. Light is the default theme: warm paper and ink with
- * the brand amber. Dark (warm graphite) applies when <html data-theme="dark">,
- * set before first paint by /theme-init.js from the visitor's saved choice.
- * Names are semantic (paper = page background, ink = main text, mark = the
- * amber fill, mark-ink = amber used as text or a ring) so components never
- * mention a raw colour or a theme.
+ * Hintly design tokens. Dark is the default theme: an obsidian page, lit paper
+ * for unread words, and one amber accent. Light (warm paper and ink) applies
+ * when <html data-theme="light">, set before first paint by /theme-init.js
+ * from the visitor's saved choice. Names are semantic (paper = page
+ * background, ink = main text, mark = the amber fill, mark-ink = amber used as
+ * text or a ring, note = the sheet a message is written on), so components
+ * never mention a raw colour or a theme.
  *
  * Light contrast on paper (WCAG): ink 16.2:1, muted 6.5:1, mark-ink 5.4:1,
  * danger 6.0:1, control edges 3.4:1; on-mark text on mark 9.7:1.
- * Dark contrast on paper: ink 16.4:1, muted 7.4:1, mark 10.1:1, danger 7.7:1,
- * control edges 3.6:1.
+ * Dark contrast on paper: ink 17.9:1, muted 6.0:1, mark 10.4:1, danger 8.5:1,
+ * control edges 3.4:1; note-soft text on note 5.5:1.
  */
 @theme {
   --color-paper: #f7f6f2;
   --color-raised: #ffffff;
-  --color-sunk: #efede7;
   --color-line: #e3e0d8;
   --color-edge: #8c8579;
   --color-ink: #1b1915;
@@ -25,49 +25,43 @@
   --color-mark-ink: #8f5a00;
   --color-on-mark: #1d1406;
   --color-danger: #b3261e;
-  /* The graphite panel cards sit on, in both themes. */
-  --color-stage: #1b1916;
 
-  /*
-   * One radius scale: controls (buttons, inputs, chips that are not pills),
-   * cards, and the stage panel that holds them. Pills use rounded-full.
-   */
-  --radius-control: 0.75rem;
-  --radius-card: 1.5rem;
-  --radius-panel: 2rem;
+  /* The sheet a message is written on. */
+  --color-note: #ffffff;
+  --color-note-core: #d5cebf;
+  --color-note-ink: #1a1510;
+  --color-note-soft: #665b4c;
+
+  --radius-control: 0.8125rem;
+  --radius-cta: 1rem;
 
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 /* `dark:` utilities follow the chosen theme, not the system setting. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Motion. One easing family, a few durations. Every animation moves only
- * transform and opacity, which the browser composites off the main thread,
- * so nothing here triggers layout or repaints text.
+ * Motion. Two easings, a few durations. Every animation moves only transform,
+ * opacity or clip-path, so nothing here triggers layout: no page ever jumps.
  */
 @theme static {
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-soft: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-quick: 140ms;
   --duration-base: 260ms;
-  --duration-slow: 520ms;
+  --duration-slow: 480ms;
 
   --animate-rise: rise var(--duration-base) var(--ease-out-soft) both;
   --animate-pop: pop var(--duration-base) var(--ease-out-soft) both;
-  --animate-grow-y: grow-y var(--duration-slow) var(--ease-out-soft) both;
-  --animate-spin: spin 0.8s linear infinite;
 }
 
 /* Content that is already visible settles into place: movement, no fade. */
 @keyframes settle {
   from {
     transform: translateY(14px);
-  }
-  to {
-    transform: none;
   }
 }
 
@@ -76,10 +70,6 @@
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -91,18 +81,6 @@
   60% {
     opacity: 1;
     transform: scale(1.06);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes grow-y {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: none;
   }
 }
 
@@ -118,33 +96,14 @@
 @keyframes breathe {
   0%,
   100% {
-    opacity: 0.55;
-  }
-  50% {
     opacity: 1;
   }
-}
-
-@keyframes ripple {
-  from {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.6);
+  50% {
+    opacity: 0.55;
   }
 }
 
-/* The space a finished animation left behind closes up. */
-@keyframes close-up {
-  to {
-    grid-template-rows: 0fr;
-    margin-bottom: 0;
-  }
-}
-
-/* A written note folds over and slips away after it is sent. */
+/* A written note folds over and slips away once it is sent. */
 @keyframes fold-away {
   0% {
     opacity: 1;
@@ -152,11 +111,12 @@
   }
   45% {
     opacity: 1;
-    transform: perspective(700px) rotateX(58deg) scaleY(0.6);
+    transform: perspective(800px) rotateX(54deg) scale(0.94, 0.7);
   }
   100% {
     opacity: 0;
-    transform: perspective(700px) rotateX(72deg) translateY(-72px) scale(0.55);
+    visibility: hidden;
+    transform: perspective(800px) rotateX(68deg) translateY(-380px) scale(0.36);
   }
 }
 
@@ -171,31 +131,6 @@
   }
   to {
     stroke-dashoffset: 0;
-  }
-}
-
-/* The answer slip is slapped down over the note's corner. */
-@keyframes slap {
-  from {
-    opacity: 0;
-    transform: rotate(5deg) scale(1.16) translateY(-14px);
-  }
-  55% {
-    opacity: 1;
-    transform: rotate(-2.6deg) scale(0.985);
-  }
-  to {
-    transform: rotate(-1.6deg);
-  }
-}
-
-/* The note stepping forward when it takes over the screen. */
-@keyframes step-forward {
-  from {
-    transform: scale(0.93) rotate(-0.8deg);
-  }
-  to {
-    transform: none;
   }
 }
 
@@ -217,61 +152,63 @@
   }
 }
 
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  6%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @layer base {
   /*
-   * Paper grain for the Hintly card: a tiled noise pattern of fine specks.
-   * The SVG is rasterised once per tile (two octaves keep that cheap), and
-   * it is an image, not a filter on the page, so nothing repaints on scroll.
-   * Dark specks on light surfaces, light specks on dark ones; strongest on
-   * amber, faint on white so the strip stays white.
+   * Paper grain: a tiled noise pattern of fine specks. The SVG is rasterised
+   * once per tile, and it is an image, not a filter on the page, so nothing
+   * repaints on scroll.
    */
   :root {
-    --grain-amber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0 0 0 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    --grain-on-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    --grain-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.22 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    --grain: var(--grain-on-light);
-    --note-shade: rgb(27 25 21 / 0.2);
+    --grain-note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0 0 0 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --grain-page: none;
   }
 
-  /*
-   * The stage is a graphite island in either theme: inside it every token
-   * takes its dark value, so text, notices and buttons read correctly
-   * without stage-specific variants.
-   */
-  :root[data-theme="dark"],
-  .stage {
+  :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-paper: #121110;
-    --color-raised: #1a1917;
-    --color-sunk: #0d0c0b;
-    --color-line: #2e2b27;
-    --color-edge: #726c62;
-    --color-ink: #f3efe6;
-    --color-muted: #a8a196;
+    --color-paper: #0c0c0e;
+    --color-raised: #16161a;
+    --color-line: #27272f;
+    --color-edge: #666672;
+    --color-ink: #f5f5f7;
+    --color-muted: #8e8e98;
     --color-mark-ink: #f1b241;
-    --color-danger: #ff7f70;
-    --grain: var(--grain-on-dark);
-    --note-shade: rgb(0 0 0 / 0.5);
-  }
-
-  .stage {
-    background: var(--color-stage);
-    color: var(--color-ink);
+    --color-danger: #ff8a7a;
+    --color-note: #f3eada;
+    --color-note-core: #cdbfa5;
+    --grain-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.2 0 0 0 -0.095'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   }
 
   html {
     color-scheme: light;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     background: var(--color-paper);
   }
 
   body {
-    background: var(--color-paper);
+    background: var(--color-paper) var(--grain-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    line-height: 1.6;
+    line-height: 1.55;
     text-rendering: optimizeLegibility;
     font-feature-settings: "kern";
+    -webkit-tap-highlight-color: transparent;
   }
 
   ::selection {
@@ -285,25 +222,14 @@
     outline-offset: 3px;
     border-radius: 6px;
   }
+
+  button,
+  label {
+    cursor: pointer;
+  }
 }
 
 @layer components {
-  /* Paper grain over a surface's own colour (see --grain above). */
-  .grain {
-    background-image: var(--grain);
-  }
-  .grain-amber {
-    background-image: var(--grain-amber);
-  }
-  @media (forced-colors: active) {
-    .grain,
-    .grain-amber,
-    .note-face,
-    .slip {
-      background-image: none;
-    }
-  }
-
   /*
    * Page content that is on screen from the first paint. It settles into
    * place without fading, so it is readable immediately (no LCP delay) and
@@ -311,205 +237,106 @@
    */
   .settle {
     animation: settle var(--duration-slow) var(--ease-out-soft) both;
-    animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+    animation-delay: calc(min(var(--i, 0), 8) * 45ms);
   }
 
-  /*
-   * Something that appears because of an action (an error, a confirmation,
-   * a changed status). Never used for page content, which the page
-   * transition already fades.
-   */
+  /* Something that appears because of an action, such as an error. */
   .enter {
     animation: var(--animate-rise);
-    animation-delay: calc(min(var(--i, 0), 8) * 60ms);
   }
 
-  .fold-away {
-    transform-origin: 50% 0;
-    animation: fold-away 460ms var(--ease-in-soft) both;
-    animation-delay: var(--fold-delay, 0ms);
+  /* Gives under a finger at once, and springs back. */
+  .press {
+    touch-action: manipulation;
+    transition:
+      scale 380ms var(--ease-spring),
+      background-color var(--duration-quick),
+      border-color var(--duration-quick),
+      color var(--duration-quick),
+      opacity var(--duration-quick);
+  }
+  .press:active {
+    scale: 0.96;
+    transition-duration: 70ms, var(--duration-quick), var(--duration-quick), var(--duration-quick);
   }
 
   /*
-   * Account deleted: the owner's notes fold away one by one, then the
-   * space they took closes and the page settles on the words. Shown once, on
-   * arrival. Under reduced motion the stack is not rendered at all.
+   * Every label a control can show, stacked in one cell, so a button never
+   * changes size when its label does.
    */
-  .goodbye-stack {
+  .swap {
     display: grid;
-    grid-template-rows: 1fr;
-    animation: close-up 380ms var(--ease-in-soft) 1350ms both;
+    align-items: center;
+  }
+  .swap > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .swap > [data-on] {
+    visibility: visible;
   }
 
   .draw {
     stroke-dasharray: 1 1.1;
-    animation: draw 360ms var(--ease-out-soft) both;
-    animation-delay: var(--draw-delay, 0ms);
+    animation: draw 360ms var(--ease-out-soft) var(--draw-delay, 0ms) both;
   }
 
   /*
-   * A received message as torn paper (Note). Sizes are in cqi, hundredths of
-   * the note's width, so it is the same picture on a phone and a desktop.
+   * A sheet of torn paper. It is only ever used for words someone wrote, or is
+   * about to. It reaches past the text column (--bleed), so the words on it
+   * share one left edge with everything else on the page.
    */
-  .note-frame {
-    width: 100%;
-    max-width: 27rem;
-    margin-inline: auto;
-  }
-  .note,
-  .swatch {
-    --note-bg: var(--color-mark);
-    --note-fg: var(--color-on-mark);
-    --note-core-bg: #fbdc9c;
-    --note-ink: #17120a;
-    --note-grain: var(--grain-amber);
-  }
-  [data-paper="black"] {
-    --note-bg: #2b2823;
-    --note-fg: #f7f6f2;
-    --note-core-bg: #6a6357;
-    --note-ink: #f1b241;
-    --note-grain: var(--grain-on-dark);
-  }
-  [data-paper="white"] {
-    --note-bg: #ffffff;
-    --note-fg: #1b1915;
-    --note-core-bg: #dcd6c9;
-    --note-ink: #1b1915;
-    --note-grain: var(--grain-on-light);
-  }
-  .note {
-    container-type: inline-size;
-    font-family: var(--font-display);
-    font-weight: 500;
-  }
-  .note-sheet {
-    position: relative;
-  }
-  /* The torn fibres show under the face, over a solid lip. */
-  .note-core,
-  .note-shadow {
-    position: absolute;
-    inset: -1px -1px -4px;
-    border-radius: 5px 5px 0 0;
-    background: var(--note-core-bg);
-  }
-  .note-shadow {
-    background: var(--note-shade);
-    transform: translateY(4px);
-  }
-  .note-face {
+  .sheet {
+    --bleed: 1rem;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: 118cqi;
-    padding: 6.5cqi 7cqi calc(5cqi + 16px);
-    border-radius: 5px 5px 0 0;
-    background: var(--note-bg) var(--note-grain);
-    color: var(--note-fg);
-    transition:
-      background-color var(--duration-base) var(--ease-out-soft),
-      color var(--duration-base) var(--ease-out-soft);
+    margin-inline: calc(var(--bleed) * -1);
   }
-  .note-names {
-    display: grid;
-    gap: 0.8cqi;
-    font-size: max(4.7cqi, 1rem);
-    line-height: 1.2;
+  .sheet-core {
+    position: absolute;
+    inset: -1px -1px -4px;
+    border-radius: 6px 6px 0 0;
+    background: var(--color-note-core);
   }
-  .note-names > div {
-    display: grid;
-    grid-template-columns: 3.3em minmax(0, 1fr);
-    align-items: center;
-    min-height: 8.6cqi;
-  }
-  .note-names dt {
-    opacity: 0.74;
-  }
-  .note-names dd {
-    overflow-wrap: anywhere;
-  }
-  .note-ink {
-    display: block;
-    height: 8.6cqi;
-    width: auto;
-    margin-left: -1cqi;
-    color: var(--note-ink);
-  }
-  .note-text {
-    margin-block: 7cqi 9cqi;
-    font-weight: 700;
-    letter-spacing: -0.022em;
-    white-space: pre-line;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  .note-link {
+  .sheet-face {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 2.6cqi;
-    margin-top: auto;
-    font-size: max(4cqi, 0.85rem);
-    line-height: 1.25;
-    overflow-wrap: anywhere;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.125rem var(--bleed) 1.875rem;
+    border-radius: 6px 6px 0 0;
+    background: var(--color-note) var(--grain-note);
+    color: var(--color-note-ink);
   }
-  .note-mark {
-    width: auto;
-    height: 5.6cqi;
-    flex-shrink: 0;
+  .sheet :focus-visible {
+    outline-color: var(--color-note-ink);
   }
-  .ink-in {
-    stroke-dasharray: 1 1.1;
-    animation: draw 480ms cubic-bezier(0.45, 0, 0.4, 1) var(--draw-delay, 0ms) both;
+  @media (forced-colors: active) {
+    .sheet-face,
+    body {
+      background-image: none;
+    }
   }
 
-  /* The owner's answer, on its own slip over the note's corner. */
-  .slip {
-    position: relative;
-    display: grid;
-    width: fit-content;
-    min-width: 58cqi;
-    max-width: 82cqi;
-    margin: -3.4cqi -1.4cqi 0 auto;
-    padding: 4.4cqi 5cqi 5cqi;
-    border-radius: 3px;
-    background: #fffdf7 var(--grain-on-light);
-    box-shadow: 0 4px 0 0 var(--note-shade);
-    color: #1b1915;
-    font-size: max(6.2cqi, 1rem);
-    font-weight: 700;
-    line-height: 1.14;
-    letter-spacing: -0.012em;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    transform: rotate(-1.6deg);
-  }
-  .slip-long {
-    font-size: max(4.9cqi, 1rem);
-    line-height: 1.22;
-  }
-  /* On white paper the slip turns amber, so the two never merge. */
-  [data-paper="white"] .slip {
-    background: var(--color-mark) var(--grain-amber);
-    color: var(--color-on-mark);
-  }
   /* A field that grows with its text: a hidden copy sets the height. */
-  .grow {
+  .grow-text {
     display: grid;
-    white-space: pre-wrap;
-    text-wrap: wrap;
+    flex: 1;
   }
-  .grow-copy {
+  .grow-text > * {
     grid-area: 1 / 1;
+  }
+  .grow-text > span {
     visibility: hidden;
   }
-  .grow > textarea {
-    grid-area: 1 / 1;
+  .grow-text > textarea {
     width: 100%;
     height: 100%;
     padding: 0;
     border: 0;
     resize: none;
+    overflow: hidden;
     background: none;
     color: inherit;
     font: inherit;
@@ -518,135 +345,351 @@
     caret-color: currentColor;
     outline: none;
   }
-  .grow > textarea::placeholder {
-    color: inherit;
-    opacity: 0.72;
+  .grow-text > textarea::placeholder {
+    color: var(--color-note-soft);
+    opacity: 1;
   }
-  .slip:has(textarea:focus-visible) {
-    outline: 2px solid var(--color-mark);
-    outline-offset: 3px;
-  }
-  /* Writing: the field fills the paper, so a tap anywhere on it lands. */
-  .note-write .note-text {
-    flex: 1;
-    margin-block: 6cqi 4cqi;
-  }
-  .note-line {
-    font-size: max(4cqi, 0.92rem);
-    line-height: 1.35;
+
+  /* What a visitor writes: one size throughout, so typing never reflows the page. */
+  .compose-text {
+    min-height: 6.5rem;
+    font-family: var(--font-display);
+    font-size: 1.4375rem;
+    font-weight: 600;
+    line-height: 1.26;
+    letter-spacing: -0.015em;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .note-error {
-    color: #86170f;
+
+  /* The message itself, set in cqi so it is the same picture on any screen. */
+  .note-body {
+    container-type: inline-size;
+  }
+  .note-text {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    white-space: pre-line;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * The main action, at the foot of the screen under a thumb. It stays there
+   * while a long message scrolls behind it.
+   */
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: auto -1.5rem 0;
+    padding: 0.875rem 1.5rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .dock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-paper) var(--grain-page);
+    mask-image: linear-gradient(transparent, #000 0.875rem);
+  }
+  /* With a mouse there is no thumb to reach for: it follows the content. */
+  @media (min-width: 640px) {
+    .dock {
+      margin-top: 0.5rem;
+    }
+  }
+
+  /*
+   * One message in the list. Unread rows are paper and read ones are plain,
+   * in the same box, so opening one never moves the list. The whole row is
+   * the link.
+   */
+  .row {
+    position: relative;
+    display: block;
+    border-radius: 0.875rem;
+    outline-offset: -5px;
+    color: inherit;
+  }
+  .row .sheet-face,
+  .row-plain {
+    display: block;
+    padding: 1.0625rem 1rem 1.375rem;
+  }
+  .row-plain {
+    position: relative;
+    margin-inline: -1rem;
+    border-radius: 0.875rem;
+    transition: background-color var(--duration-quick);
+  }
+  .row-plain::after {
+    content: "";
+    position: absolute;
+    inset: auto 1rem -3px;
+    height: 1px;
+    background: var(--color-line);
+  }
+  .row:active .row-plain {
+    background: var(--color-raised);
+  }
+  @media (hover: hover) {
+    .row:hover .row-plain {
+      background: var(--color-raised);
+    }
+  }
+  .row-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    height: 3.25rem;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    line-height: 1.625rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .row .sheet .row-text {
     font-weight: 700;
   }
-  /* The sent note's space closes once it has folded away. */
-  .note-leaving {
-    display: grid;
-    grid-template-rows: 1fr;
-    animation: close-up 260ms var(--ease-in-soft) 420ms both;
+  .row-meta {
+    display: block;
+    height: 1.25rem;
+    margin-top: 0.4375rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    letter-spacing: -0.03em;
+    color: var(--color-muted);
   }
-  .note-leaving > div {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  /* A note in a list: shorter, and only as detailed as it needs to be. */
-  .note-small .note-face {
-    min-height: 56cqi;
-  }
-  .note-small .note-text {
-    margin-block: 0 5cqi;
-    line-height: 1.14;
-  }
-  /* Lifts when pointed at and gives under a finger, at once. */
-  .note-pick {
-    transition: translate var(--duration-quick) var(--ease-out-soft);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .note-pick:hover {
-      translate: 0 -3px;
-    }
-    .note-pick:active {
-      translate: 0 2px;
-    }
+  .sheet .row-meta {
+    color: var(--color-note-soft);
   }
 
-  .slap {
-    animation: slap 420ms var(--ease-out-soft) both;
-  }
-
-  /* A paper to choose: a 44px target around a small torn-off scrap. */
-  .swatch {
-    display: grid;
-    place-items: center;
+  /* An on or off setting. The whole row is the control. */
+  .switch-track {
+    position: relative;
+    flex: none;
     width: 2.75rem;
-    height: 2.75rem;
-    cursor: pointer;
+    height: 1.625rem;
+    border-radius: 99px;
+    background: var(--color-edge);
+    transition: background-color 0.2s;
   }
-  .swatch > span:not(.sr-only) {
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 3px;
-    background: var(--note-bg);
-    box-shadow: 0 0 0 1px var(--color-edge);
-    transition: rotate var(--duration-base) var(--ease-out-soft);
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    inset: 3px auto auto 3px;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate 340ms var(--ease-spring);
   }
-  .swatch > input:checked + span {
-    rotate: -8deg;
-    box-shadow:
-      0 0 0 3px var(--color-paper),
-      0 0 0 5px var(--color-ink);
+  [aria-checked="true"] > .switch-track {
+    background: var(--color-mark);
   }
-  .swatch > input:focus-visible + span {
-    outline: 2px solid var(--color-mark);
-    outline-offset: 8px;
+  [aria-checked="true"] > .switch-track::after {
+    translate: 1.125rem 0;
+    background: var(--color-on-mark);
   }
 
-  /* The note alone, for a clean screenshot. A tap anywhere closes it. */
-  .full-note {
-    width: 100vw;
+  /*
+   * The story composer: the one dialog in the app. Full screen on a phone.
+   * The preview takes the height the controls leave.
+   */
+  .composer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
     max-width: none;
     height: 100dvh;
     max-height: none;
+    margin: 0;
     padding: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    cursor: pointer;
+    overflow: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    animation: rise 380ms var(--ease-out-soft) both;
   }
-  .full-note-inner {
+  html:has(.composer[open]) {
+    overflow: hidden;
+  }
+  .composer::backdrop {
+    background: rgb(5 5 7 / 0.8);
+  }
+  .composer-body {
     display: grid;
-    align-items: center;
-    min-height: 100%;
-    padding: 2.5rem 1.25rem 3rem;
+    grid-template: 3.625rem minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: 100%;
+    padding: env(safe-area-inset-top) 1rem max(0.875rem, env(safe-area-inset-bottom));
   }
-  .full-note-in {
-    animation: step-forward 320ms var(--ease-out-soft) both;
+  .stage-room {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    min-height: 0;
   }
-  .full-note-close {
-    position: fixed;
-    inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
-    width: fit-content;
-    min-height: 2.75rem;
-    margin-inline: auto;
-    padding-inline: 1rem;
-    border-radius: var(--radius-control);
-    background: var(--color-stage);
-    font-weight: 700;
-    animation: fade-out 400ms linear 1800ms forwards;
+  .stage {
+    position: relative;
+    container-type: inline-size;
+    width: min(100cqw, 56.25cqh);
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    box-shadow: 0 0 0 1px var(--color-line);
   }
-  .full-note-close:focus-visible {
-    animation: none;
+  .stage > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-
-  .skeleton {
+  .swatch {
+    position: relative;
+    display: block;
+    width: 1.625rem;
+    height: 2.625rem;
+    overflow: hidden;
     border-radius: 6px;
-    background: var(--color-line);
+    background: #050506;
+    box-shadow: inset 0 0 0 1px #3b3b45;
+  }
+  input:checked + .swatch {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .swatch::before,
+  .swatch::after {
+    content: "";
+    position: absolute;
+  }
+  .swatch[data-theme-card="midnight"]::before {
+    inset: 8px 4px 14px;
+    background: #f3eada;
+  }
+  .swatch[data-theme-card="midnight"]::after {
+    inset: 24px 3px 9px 10px;
+    background: #f1b241;
+  }
+  .swatch[data-theme-card="morning"]::before {
+    inset: 0 0 17px;
+    background: #f3eada;
+  }
+  .swatch[data-theme-card="morning"]::after {
+    inset: 30px 10px 9px 4px;
+    background: #f5f5f7;
+  }
+  .swatch[data-theme-card="amber"] {
+    background: #f1b241;
+    box-shadow: none;
+  }
+  .swatch[data-theme-card="amber"]::before {
+    inset: 8px 5px 16px 3px;
+    background: #1c1814;
+    rotate: -3deg;
+  }
+  .swatch[data-theme-card="amber"]::after {
+    inset: 24px 3px 9px 8px;
+    background: #f3eada;
+    rotate: 3deg;
   }
 
-  /* Placeholders pulse together: one composited layer instead of one each. */
-  .skeleton-group {
-    animation: breathe 1.6s ease-in-out infinite;
+  /* What the social app draws over a story, sized to the preview. */
+  .story-chrome {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #fff;
+    font-size: 4cqw;
+    line-height: 1.4;
+    text-shadow: 0 0 1cqw rgb(0 0 0 / 0.55);
+  }
+  .story-chrome svg {
+    width: 6.4cqw;
+    height: 6.4cqw;
+  }
+  .story-chrome-top {
+    position: absolute;
+    inset: 0 0 auto;
+    padding: 3cqw 3.5cqw 9cqw;
+    background: linear-gradient(rgb(0 0 0 / 0.42), transparent);
+  }
+  .story-chrome-bottom {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 9cqw 4cqw 5cqw;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.42));
+  }
+  .story-chrome-bar {
+    height: 0.8cqw;
+    margin-bottom: 3cqw;
+    border-radius: 9px;
+    background: linear-gradient(90deg, #fff 45%, rgb(255 255 255 / 0.42) 45%);
+  }
+  .story-chrome-row {
+    display: flex;
+    align-items: center;
+    gap: 2.5cqw;
+  }
+  .story-chrome-avatar {
+    width: 9cqw;
+    height: 9cqw;
+    font-size: 4.6cqw;
+    text-shadow: none;
+  }
+  .story-chrome-field {
+    flex: 1;
+    padding: 2.4cqw 4cqw;
+    border: 0.3cqw solid rgb(255 255 255 / 0.8);
+    border-radius: 99px;
+  }
+
+  @media (min-width: 900px) {
+    .composer {
+      width: 51rem;
+      height: min(45rem, calc(100dvh - 3rem));
+      margin: auto;
+      border: 1px solid var(--color-line);
+      border-radius: 1.5rem;
+    }
+    .composer-body {
+      grid-template: 3.625rem minmax(0, 1fr) / 21.6rem minmax(0, 1fr);
+      column-gap: 2rem;
+      padding: 0.5rem 1.5rem 1.5rem;
+    }
+    .composer-body > header {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* A short confirmation over the page. It leaves by itself and moves nothing. */
+  .toast {
+    position: fixed;
+    inset: auto 1rem max(1.25rem, env(safe-area-inset-bottom));
+    z-index: 40;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.875rem 1.125rem;
+    border-radius: 1rem;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-weight: 600;
+    pointer-events: none;
+    animation: toast 5s linear both;
+  }
+
+  /* The one loading placeholder. It pulses as a single composited layer. */
+  .skeleton {
+    animation: breathe 1.3s ease-in-out infinite;
+  }
+  .skeleton i {
+    display: block;
+    height: 0.875rem;
+    border-radius: 5px;
+    background: var(--color-line);
   }
 
   /* Small circular progress indicator for buttons. */
@@ -657,7 +700,7 @@
     border-radius: 9999px;
     border: 2px solid currentColor;
     border-right-color: transparent;
-    animation: var(--animate-spin);
+    animation: spin 0.8s linear infinite;
   }
 }
 
@@ -679,14 +722,6 @@
 ::view-transition-group(root) {
   animation-duration: 110ms;
 }
-/* Loading skeletons fade without moving, so content rises in only once. */
-::view-transition-new(.placeholder-in) {
-  animation: fade-in 150ms var(--ease-out-soft) both;
-}
-::view-transition-old(.placeholder-out) {
-  animation: fade-out 120ms var(--ease-in-soft) both;
-}
-
 /* The header stays put, so the content moves, not the whole screen. */
 ::view-transition-group(site-header) {
   animation: none;
@@ -702,8 +737,8 @@
 /*
  * Theme switch (ThemeToggle): the whole page is captured once and the new
  * theme is revealed by a growing circle animated from script. Named parts
- * (the pinned header, message rows) join the root snapshot for this one
- * transition so the reveal covers everything evenly.
+ * (the pinned header) join the root snapshot for this one transition so the
+ * reveal covers everything evenly.
  */
 html[data-theme-switch] * {
   view-transition-name: none !important;
@@ -716,10 +751,10 @@ html[data-theme-switch]::view-transition-new(root) {
 
 /*
  * Reduced motion: a second tier, not an off switch. Spatial movement goes
- * (no rising, settling, scaling, sliding or morphing); opacity changes stay
- * short where they explain what changed; loading states stay visible.
- * Redefining keyframes here (later definitions win) swaps the motion
- * without touching any component. Nothing is ever hidden while waiting.
+ * (no rising, settling, scaling or folding); opacity changes stay short where
+ * they explain what changed; loading states stay visible. Redefining
+ * keyframes here (later definitions win) swaps the motion without touching
+ * any component. Nothing is ever hidden while waiting.
  */
 @media (prefers-reduced-motion: reduce) {
   @keyframes settle {
@@ -738,46 +773,33 @@ html[data-theme-switch]::view-transition-new(root) {
       opacity: 0;
     }
   }
-  /* Rules and progress bars appear at their final size. */
-  @keyframes grow-y {
-    from,
-    to {
-      transform: none;
-    }
-  }
   @keyframes grow-x {
     from,
     to {
       transform: scaleX(0.9);
     }
   }
-  @keyframes ripple {
-    from,
-    to {
-      opacity: 0;
-    }
-  }
-  /* The sent note simply fades; the tick appears already drawn. */
+  /* The sent note simply fades; ticks and ink appear already drawn. */
   @keyframes fold-away {
     to {
       opacity: 0;
-    }
-  }
-  @keyframes slap {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes step-forward {
-    from,
-    to {
-      transform: none;
+      visibility: hidden;
     }
   }
   @keyframes draw {
     from,
     to {
       stroke-dashoffset: 0;
+    }
+  }
+  @keyframes toast {
+    0%,
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
     }
   }
   /* Loading stays visible: placeholders hold still, the spinner pulses. */
@@ -797,17 +819,19 @@ html[data-theme-switch]::view-transition-new(root) {
     }
   }
 
-  .settle,
-  .enter {
+  .settle {
     animation-delay: 0s;
+  }
+  .press,
+  .switch-track::after {
+    transition-property: background-color, border-color, color, opacity;
+  }
+  .press:active {
+    scale: none;
+    opacity: 0.75;
   }
   .spinner {
     animation-duration: 1.2s;
     animation-timing-function: ease-in-out;
   }
-
-  ::view-transition-group(root) {
-    animation-duration: 140ms;
-  }
-  /* The message appears in place with a short fade: no growing or moving. */
 }
