@@ -426,3 +426,33 @@ Every file asset is generated from the same JSON by `scripts/brand/generate-asse
 **Trade-offs:** one address can now send someone up to 100 messages an hour, where it could send 5. Filling an inbox's hourly allowance takes about 14 networks instead of 55. A flood at the 1,000 cap with the longest messages stores roughly 2 to 8 MB an hour, which matters on a 500 MB free database if it runs for days. The owner can pause the inbox at any time.
 
 **Considered:** removing the limits (one script could then fill an inbox and the database); a cookie or fingerprint to tell people at one address apart (a script drops the cookie, and a fingerprint identifies senders, which breaks the promise of anonymity). If floods do happen, a challenge shown only under pressure, as described in ADR-017, is the next step.
+
+## ADR-038: One quiet design on every page
+
+**Status:** Proposed (awaiting review). Replaces the palette of ADR-026, the default theme and body typeface of ADR-029, and the papers and full-screen view of ADR-035. The rules on the ink bar (ADR-035) and on the reply never leaving the device (ADR-034) still hold.
+
+**Context:** the owner supplied a design brief (an obsidian page, lit paper, one amber accent) and ten rules for removing generic interface habits, and asked for both on every page. Measured before the change, at 390 by 844: coloured left borders on three pages and on the link preview images; form errors that pushed the form down (layout shift 0.037 on sign-up and sign-in, 0.109 after sending); a header that changed width between pages; and 30 to 50 words of interface text on pages with one thing to do.
+
+**Decision:** each rule has one place in the code, so a new page follows it without being told to.
+
+1. **No coloured left borders.** `Notice` is a plain box, `Callout` is gone, and the link previews lost their amber edge.
+2. **Delete extra text, then delete more.** A page has a title, at most one line, and its controls. Not-found pages have one way on.
+3. **Never nest modals.** The app has one dialog, the story composer. Deleting a message or an account asks once more in place.
+4. **Plain copy.** Buttons say what happens: "Keep it", "Yes, delete it", "Save image".
+5. **Badges are for exceptions.** The unread count is the only one. Unread messages are lit paper and read ones are plain; the visible "New" is gone, and screen readers still hear it.
+6. **Nothing moves.** Every field keeps a line for its error (`form-fields.tsx`), a control that changes its label is sized for the longest one (`Swap`), confirmations float (`Toast`), and read and unread rows share one box. `tests/e2e/no-layout-shift.spec.ts` checks it.
+7. **The full row is the control:** messages, the link in Settings, and the switch for new messages.
+8. **The main action sits at the foot of the screen** on a phone (`.dock`), as it does in the apps people already use.
+9. **One skeleton** (`RowsSkeleton`), in the same box as a real row.
+
+Also decided:
+
+- **Dark is the default theme.** Light is kept, and the switch moves from every header to the footer. A saved choice of light is respected; anyone who never chose now opens in dark.
+- **Type:** Bricolage Grotesque for headings and messages, Plus Jakarta Sans for the interface (replaces Atkinson Hyperlegible), JetBrains Mono for handles, links and times.
+- **Story composer:** three cards (Midnight, Morning, Amber), a reply, and a preview with Instagram's or WhatsApp's own controls over it. `story/layout.ts` is pure and tested for every card: words stay on their paper and out of the bands social apps draw over. The preview and the saved image run the same code.
+- **Onboarding asks for a username only.** The display name is in Settings.
+- **Sign out moves to Settings**, and the mobile menu is gone: both destinations are always in the header.
+
+**Consequences:** a full-screen view of the note alone is no longer offered; the note still carries the owner's link, so a screenshot of the message page still shares it. A message is cut to two lines in the inbox, so every row has the same height.
+
+**Not included:** clues from the sender, prompts stored with a message, archiving, reporting and message screening. The brief shows them, but each needs a database migration and a privacy decision, so nothing on a page pretends to offer them.

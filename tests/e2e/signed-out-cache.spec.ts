@@ -15,18 +15,18 @@ test("messages loaded ahead are gone once the owner signs out", async ({ browser
   await sender.goto(`/u/${username}`);
   await sender.getByLabel(/Your message to/).fill(body);
   await sender.getByRole("button", { name: "Send anonymously" }).click();
-  await expect(sender.getByText(/^Sent to @/)).toBeVisible();
+  await expect(sender.getByRole("heading", { name: /^Sent to @/ })).toBeVisible();
 
   await page.goto("/inbox");
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(body)).toBeVisible();
 
-  const signOut = page.getByRole("button", { name: "Sign out" });
-  if (!(await signOut.isVisible())) await page.getByText("Menu").click();
-  await signOut.click();
-  await expect(page).not.toHaveURL(/\/inbox/);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
 
-  await page.goBack();
+  // Back past Settings, straight to the inbox that was on screen.
+  await page.evaluate(() => history.go(-2));
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText(body)).toHaveCount(0);
 });

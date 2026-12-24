@@ -4,15 +4,13 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { isolatedContext, signUpAndOnboard, stamp } from "./helpers";
 
-async function downloadStory(page: Page): Promise<Buffer> {
+async function saveStory(page: Page): Promise<Buffer> {
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Share to story" }).click();
+  await page.getByRole("button", { name: /^(Save image|Saved)$/ }).click();
   return readFileSync((await (await download).path()) ?? "");
 }
 
-test("the owner's answer is drawn on the story and never leaves the device", async ({
-  browser,
-}) => {
+test("the owner's reply is drawn on the story and never leaves the device", async ({ browser }) => {
   const id = stamp();
   const username = `ans_${id}`;
   const owner = await isolatedContext(browser);
@@ -24,62 +22,45 @@ test("the owner's answer is drawn on the story and never leaves the device", asy
   await sender.goto(`/u/${username}`);
   await sender.getByLabel(`Your message to @${username}`).fill("What is your favourite song?");
   await sender.getByRole("button", { name: "Send anonymously" }).click();
-  await expect(sender.getByText(/^Sent to @/)).toBeVisible();
+  await expect(sender.getByRole("heading", { name: /^Sent to @/ })).toBeVisible();
   await visitor.close();
 
   await page.goto("/inbox");
   await page.getByRole("link", { name: /^New message: / }).click();
   await expect(page.locator("article")).toContainText("What is your favourite song?");
 
-  const plain = await downloadStory(page);
-  // The story is drawn on the paper the owner picked.
-  await page.getByRole("radio", { name: "White" }).check({ force: true });
-  expect((await downloadStory(page)).equals(plain)).toBe(false);
-  await page.getByRole("radio", { name: "Amber" }).check({ force: true });
-  expect((await downloadStory(page)).equals(plain)).toBe(true);
+  await page.getByRole("button", { name: "Reply and share" }).click();
+  const composer = page.getByRole("dialog", { name: "Reply and share" });
+  const card = composer.getByRole("img", { name: /^Story card\. What is your favourite song\?/ });
+  await expect(card).toBeVisible();
 
-  const answer = `Anything by Asa ${id}`;
+  // The image is the card the owner picked, and the same one every time.
+  const midnight = await saveStory(page);
+  await composer.getByRole("radio", { name: "Morning" }).check({ force: true });
+  expect((await saveStory(page)).equals(midnight)).toBe(false);
+  await composer.getByRole("radio", { name: "Midnight" }).check({ force: true });
+  expect((await saveStory(page)).equals(midnight)).toBe(true);
+
+  const reply = `Anything by Asa ${id}`;
   const sent: string[] = [];
   page.on("request", (request) => {
     sent.push(`${request.url()} ${request.postData() ?? ""}`);
   });
-  const note = page.locator("article");
-  await page.getByRole("button", { name: "Add your answer" }).click();
-  const slip = note.getByRole("textbox", { name: "Your answer" });
-  await expect(slip).toBeFocused();
+  await composer.getByRole("textbox", { name: "Your reply" }).fill(reply);
+  await expect(card).toHaveAccessibleName(new RegExp(`Your reply: ${reply}$`));
 
-  // An empty slip can be taken away, and goes by itself when left empty.
-  await page.getByRole("button", { name: "Remove answer" }).click();
-  await expect(slip).toHaveCount(0);
-  await page.getByRole("button", { name: "Add your answer" }).click();
-  await slip.blur();
-  await expect(slip).toHaveCount(0);
+  // The preview is only a preview: it changes nothing about the image.
+  const replied = await saveStory(page);
+  expect(replied.subarray(1, 4).toString("ascii")).toBe("PNG");
+  expect([replied.readUInt32BE(16), replied.readUInt32BE(20)]).toEqual([1080, 1920]);
+  expect(replied.equals(midnight)).toBe(false);
+  await composer.getByRole("radio", { name: "WhatsApp" }).check({ force: true });
+  expect((await saveStory(page)).equals(replied)).toBe(true);
 
-  await page.getByRole("button", { name: "Add your answer" }).click();
-  await slip.fill(answer);
-  await expect(page.getByText("Never saved, never sent.")).toBeVisible();
-
-  // Full screen is the note and the answer, with nothing else around them.
-  await page.getByRole("radio", { name: "Black" }).check({ force: true });
-  await page.getByRole("button", { name: "Full screen" }).click();
-  const alone = page.getByRole("dialog", { name: "Full screen note" });
-  await expect(alone).toContainText("What is your favourite song?");
-  await expect(alone).toContainText(answer);
-  await expect(alone).toContainText(`/u/${username}`);
-  await expect(alone.locator("[data-paper=black]")).toBeVisible();
-  const box = await alone.boundingBox();
-  expect(box).toEqual({ x: 0, y: 0, ...page.viewportSize() });
-  await expect(alone.getByRole("button", { name: "Close" })).toHaveCSS("opacity", "0");
+  // Escape closes it and puts the keyboard back where it was.
   await page.keyboard.press("Escape");
-  await expect(alone).toHaveCount(0);
-  await page.getByRole("button", { name: "Full screen" }).click();
-  await alone.getByText("What is your favourite song?").click();
-  await expect(alone).toHaveCount(0);
-
-  const answered = await downloadStory(page);
-  expect(answered.subarray(1, 4).toString("ascii")).toBe("PNG");
-  expect([answered.readUInt32BE(16), answered.readUInt32BE(20)]).toEqual([1080, 1920]);
-  expect(answered.equals(plain)).toBe(false);
+  await expect(composer).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reply and share" })).toBeFocused();
 
   expect(sent.some((entry) => entry.includes(id))).toBe(false);
   await owner.close();
