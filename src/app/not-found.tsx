@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { NotFoundView } from "@/components/not-found-view";
-import { PublicHeader, SiteFooter } from "@/components/site-header";
-import { ButtonLink, TextLink } from "@/components/ui";
+import { PublicHeader } from "@/components/site-header";
+import { ButtonLink, largeButton } from "@/components/ui";
 
 // Next.js adds noindex to every 404 response on its own.
 export const metadata: Metadata = { title: "Page not found" };
@@ -11,19 +11,15 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <NotFoundView
-        title="This page doesn&rsquo;t exist"
-        actions={
-          <>
-            <ButtonLink href="/">Go to the home page</ButtonLink>
-            <TextLink href="/inbox">Open your inbox</TextLink>
-          </>
+        title={"This page doesn\u2019t exist"}
+        action={
+          <ButtonLink href="/" className={largeButton}>
+            Go to the home page
+          </ButtonLink>
         }
-      >
-        The address may be mistyped or incomplete. Check it, or start again from the home page.
-      </NotFoundView>
-      <SiteFooter />
+      />
     </>
   );
 }

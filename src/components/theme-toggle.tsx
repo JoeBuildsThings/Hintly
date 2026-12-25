@@ -3,18 +3,18 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
-import { cx } from "./ui";
+import { iconButton } from "./ui";
 
 type Theme = "light" | "dark";
 
 const STORAGE_KEY = "hintly-theme";
 /** Keep in step with --color-paper for each theme in globals.css. */
-const THEME_COLOR: Record<Theme, string> = { light: "#f7f6f2", dark: "#121110" };
+const THEME_COLOR: Record<Theme, string> = { light: "#f7f6f2", dark: "#0c0c0e" };
 
 const listeners = new Set<() => void>();
 
 function readTheme(): Theme {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function subscribe(listener: () => void) {
@@ -23,9 +23,7 @@ function subscribe(listener: () => void) {
 }
 
 function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  if (theme === "dark") root.dataset.theme = "dark";
-  else delete root.dataset.theme;
+  document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[theme]);
   try {
     localStorage.setItem(STORAGE_KEY, theme);
@@ -42,10 +40,10 @@ function applyTheme(theme: Theme) {
  * (View Transitions); with reduced motion, or without the API, it swaps
  * instantly.
  */
-export function ThemeToggle({ className }: { className?: string }) {
-  // The server cannot know the saved theme, so it renders "light" and the
+export function ThemeToggle() {
+  // The server cannot know the saved theme, so it renders the default and the
   // pressed state corrects itself right after hydration.
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "light" as Theme);
+  const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
   const dark = theme === "dark";
 
   function toggle(event: React.MouseEvent<HTMLButtonElement>) {
@@ -85,10 +83,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       onClick={toggle}
       aria-pressed={dark}
       aria-label="Dark mode"
-      className={cx(
-        "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-[background-color,scale,opacity] duration-(--duration-quick) hover:bg-sunk motion-safe:active:scale-[0.94] motion-reduce:active:opacity-75",
-        className,
-      )}
+      className={iconButton}
     >
       {/* Moon in light mode (switch to dark), sun in dark mode. */}
       <svg

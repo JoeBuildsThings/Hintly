@@ -54,23 +54,21 @@ const sections: Array<{ title: string; body: string[] }> = [
 export default function PrivacyPage() {
   return (
     <>
-      <PublicHeader />
-      <PageShell>
-        <div className="max-w-[64ch]">
-          <PageTitle>How anonymity works on Hintly</PageTitle>
-          {sections.map((section) => (
-            <section key={section.title} className="mt-10">
-              <h2 className="font-display text-[1.3rem] font-bold tracking-[-0.015em]">
-                {section.title}
-              </h2>
-              {section.body.map((paragraph) => (
-                <p key={paragraph.slice(0, 32)} className="mt-3 text-pretty">
-                  {paragraph}
-                </p>
-              ))}
-            </section>
-          ))}
-        </div>
+      <PublicHeader signIn />
+      <PageShell width="reading">
+        <PageTitle>How anonymity works on Hintly</PageTitle>
+        {sections.map((section) => (
+          <section key={section.title} className="mt-10">
+            <h2 className="font-display text-[1.3rem] font-bold tracking-[-0.015em]">
+              {section.title}
+            </h2>
+            {section.body.map((paragraph) => (
+              <p key={paragraph.slice(0, 32)} className="mt-3 text-pretty">
+                {paragraph}
+              </p>
+            ))}
+          </section>
+        ))}
       </PageShell>
     </>
   );

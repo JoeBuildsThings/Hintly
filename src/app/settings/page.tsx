@@ -1,66 +1,65 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
-import { AppHeader, PageShell, PublicHeader, SiteFooter } from "@/components/site-header";
+import { AppHeader, PageShell, PublicHeader } from "@/components/site-header";
+import { SubmitButton } from "@/components/submit-button";
 import { PageTitle } from "@/components/ui";
+import { signOut } from "@/features/auth/actions";
 import { DeleteAccountForm } from "@/features/auth/components/delete-account-form";
 import { type CurrentUser, requireUser } from "@/features/auth/session";
 import { countUnreadMessages } from "@/features/messages/queries";
-import { CopyLink } from "@/features/profiles/components/copy-link";
+import { AcceptingSwitch } from "@/features/profiles/components/accepting";
+import { CopyLinkRow } from "@/features/profiles/components/copy-link";
 import { DisplayNameForm } from "@/features/profiles/components/display-name-form";
-import { PauseToggle } from "@/features/profiles/components/pause-toggle";
 import { getOwnProfile } from "@/features/profiles/queries";
 import { getClientEnv } from "@/lib/env/client";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="grid gap-4 border-t border-line py-8 sm:grid-cols-[12rem_1fr]"
-    >
-      <h2 id={id} className="font-display text-[1.2rem] font-bold tracking-[-0.015em]">
-        {title}
-      </h2>
-      <div className="min-w-0 space-y-4">{children}</div>
-    </section>
-  );
+/** One list of rows. A row that does one thing is that control, edge to edge. */
+function Rows({ children }: { children: ReactNode }) {
+  return <div className="mt-6 divide-y divide-line border-y border-line">{children}</div>;
 }
 
-function AccountSection({ user }: { user: CurrentUser }) {
+function AccountRows({ user }: { user: CurrentUser }) {
+  const [name, host] = (user.email ?? "Your account").split("@");
   return (
-    <Section id="account-heading" title="Account">
-      <p>
-        Signed in as <span className="font-bold break-all">{user.email ?? "your account"}</span>.
-      </p>
+    <>
+      <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
+        <span className="min-w-0 text-muted [overflow-wrap:anywhere]">
+          {name}
+          {host ? (
+            <>
+              @<wbr />
+              {host}
+            </>
+          ) : null}
+        </span>
+        <form action={signOut}>
+          <SubmitButton variant="quiet" pendingLabel="Signing out">
+            Sign out
+          </SubmitButton>
+        </form>
+      </div>
       <DeleteAccountForm />
-    </Section>
+    </>
   );
 }
 
 /*
- * Someone who has not chosen a username yet gets only the Account section,
- * so they can still delete the account they signed up for.
+ * Someone who has not chosen a username yet gets only the account rows, so
+ * they can still delete the account they signed up for.
  */
 function SettingsWithoutProfile({ user }: { user: CurrentUser }) {
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
         <PageTitle>Settings</PageTitle>
-        <div className="mt-8">
-          <AccountSection user={user} />
-        </div>
+        <Rows>
+          <AccountRows user={user} />
+        </Rows>
       </PageShell>
-      <SiteFooter />
     </>
   );
 }
@@ -79,36 +78,18 @@ export default async function SettingsPage() {
       <AppHeader unreadCount={unread} current="settings" />
       <PageShell>
         <PageTitle>Settings</PageTitle>
-        <div className="mt-8">
-          <Section id="link-heading" title="Your link">
-            <CopyLink url={shareUrl} />
-            <p className="text-[0.95rem] text-muted">@{profile.username} is permanent</p>
-          </Section>
-
-          <Section id="pause-heading" title="Incoming messages">
-            {/* Keyed on the state, so the new status rises in after a change. */}
-            <p key={String(profile.acceptingMessages)} className="enter flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className={
-                  profile.acceptingMessages
-                    ? "mt-[0.55em] size-2.5 shrink-0 rounded-full bg-mark"
-                    : "mt-[0.55em] size-2.5 shrink-0 rounded-full border-2 border-edge"
-                }
-              />
-              <span>{profile.acceptingMessages ? "Open to new messages" : "Paused"}</span>
-            </p>
-            <PauseToggle accepting={profile.acceptingMessages} />
-          </Section>
-
-          <Section id="name-heading" title="Public page">
+        <Rows>
+          <CopyLinkRow
+            url={shareUrl}
+            className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-left"
+          />
+          <AcceptingSwitch accepting={profile.acceptingMessages} />
+          <div className="pt-4 pb-1">
             <DisplayNameForm current={profile.displayName} />
-          </Section>
-
-          <AccountSection user={user} />
-        </div>
+          </div>
+          <AccountRows user={user} />
+        </Rows>
       </PageShell>
-      <SiteFooter />
     </>
   );
 }

@@ -10,8 +10,8 @@ describe("web app manifest", () => {
     expect(m.name).toBe("Hintly");
     expect(m.short_name).toBe("Hintly");
     expect(m.display).toBe("standalone");
-    expect(m.background_color).toBe("#121110");
-    expect(m.theme_color).toBe("#121110");
+    expect(m.background_color).toBe("#0c0c0e");
+    expect(m.theme_color).toBe("#0c0c0e");
   });
 
   it("lists standard and maskable icons at 192 and 512 pixels", () => {

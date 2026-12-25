@@ -4,14 +4,15 @@ import { useActionState, useRef, useState } from "react";
 
 import { Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { Notice, buttonStyles } from "@/components/ui";
+import { buttonStyles, cx, largeButton } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 import { deleteAccount } from "../actions";
 
 /**
  * Two steps, like deleting a message: the first press only opens the password
- * step, which rises in under it. A failed attempt keeps the step open.
+ * step in its place. A failed attempt keeps the step open. It is the last row
+ * on the page, so nothing below it moves.
  */
 export function DeleteAccountForm() {
   const [state, action] = useActionState(deleteAccount, initialFormState);
@@ -23,7 +24,7 @@ export function DeleteAccountForm() {
       <button
         ref={opener}
         type="button"
-        className="-mx-2 min-h-11 rounded-control px-2 text-[0.95rem] font-bold text-danger"
+        className="flex min-h-16 w-full items-center text-left font-bold text-danger"
         onClick={() => setOpen(true)}
       >
         Delete account
@@ -32,9 +33,8 @@ export function DeleteAccountForm() {
   }
 
   return (
-    <form action={action} noValidate className="enter space-y-4">
-      <p>Deletes your account, your link and every message. This can&rsquo;t be undone.</p>
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="enter py-5">
+      <p className="mb-5">This deletes your link and every message. It can&rsquo;t be undone.</p>
       <Field
         name="password"
         label="Password"
@@ -42,15 +42,14 @@ export function DeleteAccountForm() {
         autoComplete="current-password"
         required
         autoFocus
+        last
         error={state.fieldErrors?.password}
+        formError={state.message}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton variant="danger" pendingLabel="Deleting...">
-          Delete for good
-        </SubmitButton>
+      <div className="grid gap-3 sm:grid-cols-2">
         <button
           type="button"
-          className={buttonStyles.quiet}
+          className={cx(buttonStyles.quiet, largeButton)}
           onClick={() => {
             setOpen(false);
             requestAnimationFrame(() => opener.current?.focus());
@@ -58,6 +57,9 @@ export function DeleteAccountForm() {
         >
           Keep my account
         </button>
+        <SubmitButton variant="danger" pendingLabel="Deleting" className={largeButton}>
+          Delete for good
+        </SubmitButton>
       </div>
     </form>
   );

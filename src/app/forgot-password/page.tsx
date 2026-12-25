@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell, PublicHeader } from "@/components/site-header";
-import { Lede, Notice, PageTitle } from "@/components/ui";
+import { Notice, PageTitle } from "@/components/ui";
 import { ForgotPasswordForm } from "@/features/auth/components/auth-forms";
 
 export const metadata: Metadata = { title: "Reset your password" };
@@ -10,20 +10,15 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/f
   const params = await searchParams;
   return (
     <>
-      <PublicHeader showAuthLinks={false} />
+      <PublicHeader />
       <PageShell>
-        <div className="max-w-md">
-          <PageTitle>Reset your password</PageTitle>
-          {params.expired === "1" ? (
-            <div className="mt-4">
-              <Notice tone="info">
-                You have 15 minutes after opening a reset link. Request a new one below.
-              </Notice>
-            </div>
-          ) : null}
-          <Lede>We&rsquo;ll email you a reset link.</Lede>
-          <ForgotPasswordForm />
-        </div>
+        <PageTitle>Reset your password</PageTitle>
+        {params.expired === "1" ? (
+          <Notice className="mt-5">
+            A reset link lasts 15 minutes once you open it. Request a new one.
+          </Notice>
+        ) : null}
+        <ForgotPasswordForm />
       </PageShell>
     </>
   );

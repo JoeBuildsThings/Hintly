@@ -41,10 +41,10 @@ describe("grainPixels", () => {
       total += pixels[index + 3]!;
     }
     const count = pixels.length / 4;
-    // gain 1.5, offset -0.6: 40% of pixels clear, mean alpha about 0.27.
-    expect(clear / count).toBeGreaterThan(0.35);
-    expect(clear / count).toBeLessThan(0.45);
-    expect(total / count / 255).toBeGreaterThan(0.22);
-    expect(total / count / 255).toBeLessThan(0.32);
+    // gain 1.5, offset -0.9: 60% of pixels clear, mean alpha about 0.12.
+    expect(clear / count).toBeGreaterThan(0.55);
+    expect(clear / count).toBeLessThan(0.65);
+    expect(total / count / 255).toBeGreaterThan(0.09);
+    expect(total / count / 255).toBeLessThan(0.15);
   });
 });

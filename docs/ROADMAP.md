@@ -57,7 +57,7 @@
 - [x] Add All and Unread inbox tabs (`?show=unread`), kept across pages.
 - [x] Keep the footer and `/privacy` link on signed-in pages.
 - [x] Implement and verify account deletion, with deleted usernames retired for good (ADR-033).
-- [ ] Add loading states for slow connections.
+- [x] Add loading states for slow connections: one row skeleton for the inbox and Settings (ADR-038).
 
 ## Phase 4: Abuse reporting and privacy
 
@@ -91,7 +91,8 @@
 - [x] The message page as a torn note made for screenshots, with the answer on a paper slip, three papers and a full-screen view (ADR-035).
 - [x] The torn note on the send page, inbox, home page and story image; no sealed messages, fewer things on each page, and faster opening (ADR-036).
 - [x] Sending limits sized for a group chat behind one address (ADR-037).
-- [ ] Card system, part B: sign-in and account pages, onboarding with a live card preview, settings, 404 and privacy.
+- [x] One design on every page, including sign-in, account, onboarding, settings, 404 and privacy (part B of the card system), and a story composer with three cards and app previews (ADR-038). Awaiting review.
+- [ ] Clues from the sender, archiving, reporting and message screening: each needs a migration and a privacy decision first.
 - [ ] Prompt links: one link per prompt (`/u/name/q/slug`).
 
 Update this roadmap as work is completed. Do not mark a task complete until it has been implemented and verified.

@@ -1,20 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Field } from "@/components/form-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { Notice } from "@/components/ui";
+import { largeButton } from "@/components/ui";
 import { initialFormState } from "@/lib/forms";
 
 import { createProfile } from "../actions";
-import { DISPLAY_NAME_MAX_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "../schemas";
+import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "../schemas";
 
 export function OnboardingForm({ linkPrefix }: { linkPrefix: string }) {
   const [state, action] = useActionState(createProfile, initialFormState);
+  const [name, setName] = useState("");
   return (
-    <form action={action} noValidate className="mt-8 space-y-6">
-      {state.message ? <Notice tone="error">{state.message}</Notice> : null}
+    <form action={action} noValidate className="mt-8">
       <Field
         name="username"
         label="Username"
@@ -26,26 +26,19 @@ export function OnboardingForm({ linkPrefix }: { linkPrefix: string }) {
         maxLength={USERNAME_MAX_LENGTH}
         pattern="[A-Za-z0-9_]+"
         defaultValue={state.values?.username}
+        onChange={(event) => setName(event.target.value.trim().toLowerCase())}
+        last
         hint={
-          <>
-            <span className="font-bold text-ink">{linkPrefix}yourname</span>
-            <span className="block">
-              {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or underscores
-            </span>
-          </>
+          <span className="font-mono text-[0.8125rem] tracking-[-0.04em] [overflow-wrap:anywhere]">
+            {linkPrefix}
+            <wbr />
+            {name || "yourname"}
+          </span>
         }
         error={state.fieldErrors?.username}
+        formError={state.message}
       />
-      <Field
-        name="displayName"
-        label="Display name (optional)"
-        maxLength={DISPLAY_NAME_MAX_LENGTH}
-        autoComplete="nickname"
-        defaultValue={state.values?.displayName}
-        hint="Shown above your message box"
-        error={state.fieldErrors?.displayName}
-      />
-      <SubmitButton pendingLabel="Saving..." className="w-full sm:w-auto">
+      <SubmitButton pendingLabel="Saving" className={largeButton}>
         Create my link
       </SubmitButton>
     </form>

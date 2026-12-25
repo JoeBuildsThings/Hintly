@@ -1,6 +1,6 @@
 import { NotFoundView } from "@/components/not-found-view";
 import { AppHeader } from "@/components/site-header";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, largeButton } from "@/components/ui";
 import { countUnreadMessages } from "@/features/messages/queries";
 import { requireProfile } from "@/features/profiles/queries";
 
@@ -19,11 +19,13 @@ export default async function MessageNotFound() {
     <>
       <AppHeader unreadCount={unread} current="inbox" />
       <NotFoundView
-        title="This message isn&rsquo;t in your inbox"
-        actions={<ButtonLink href="/inbox">Back to inbox</ButtonLink>}
-      >
-        It may have been deleted, or the link may be incomplete.
-      </NotFoundView>
+        title={"This message isn\u2019t in your inbox"}
+        action={
+          <ButtonLink href="/inbox" className={largeButton}>
+            Back to inbox
+          </ButtonLink>
+        }
+      />
     </>
   );
 }

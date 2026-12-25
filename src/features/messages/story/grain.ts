@@ -1,6 +1,6 @@
 /**
- * Paper grain for the story image, matching the grain on the cards (see
- * .grain in globals.css). Pure and seeded, so every story gets the same
+ * Paper grain for the story image, like the grain on the page (see
+ * --grain-note in globals.css). Pure and seeded, so every story gets the same
  * paper and the pattern can be tested without a canvas.
  */
 
@@ -19,15 +19,16 @@ export function seededRandom(seed: number): () => number {
 }
 
 /**
- * RGBA pixels for a square tile of specks, black or (on dark paper) white. Each pixel's alpha is
- * `gain * r + offset`, clamped, where r is a random value: most pixels stay
- * clear and a few carry a fleck, which reads as paper rather than static.
+ * RGBA pixels for a square tile of specks, black or (on dark paper) white.
+ * Each pixel's alpha is `gain * r + offset`, clamped, where r is a random
+ * value: most pixels stay clear and a few carry a fleck, which reads as paper
+ * rather than static.
  */
 export function grainPixels(
   size: number = GRAIN_TILE,
   seed = 7,
   gain = 1.5,
-  offset = -0.6,
+  offset = -0.9,
   light = false,
 ): Uint8ClampedArray {
   const random = seededRandom(seed);
@@ -40,15 +41,20 @@ export function grainPixels(
   return pixels;
 }
 
+const tiles = new Map<boolean, HTMLCanvasElement>();
+
 /** The grain tile as a canvas, or null where 2D canvas is unavailable. */
 export function grainTile(light = false): HTMLCanvasElement | null {
+  const made = tiles.get(light);
+  if (made) return made;
   const canvas = document.createElement("canvas");
   canvas.width = GRAIN_TILE;
   canvas.height = GRAIN_TILE;
   const context = canvas.getContext("2d");
   if (!context) return null;
   const image = context.createImageData(GRAIN_TILE, GRAIN_TILE);
-  image.data.set(grainPixels(GRAIN_TILE, 7, 1.5, -0.6, light));
+  image.data.set(grainPixels(GRAIN_TILE, 7, 1.5, -0.9, light));
   context.putImageData(image, 0, 0);
+  tiles.set(light, canvas);
   return canvas;
 }
